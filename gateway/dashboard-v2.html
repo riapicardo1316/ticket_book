@@ -1,0 +1,2898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Synth — Mission Control</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    /* ── Backgrounds: 5-level depth system ── */
+    --bg-void: #07080a;
+    --bg-base: #0c0d10;
+    --bg-surface: #111318;
+    --bg-elevated: #181a21;
+    --bg-overlay: #1f222b;
+    --bg-hover: #252830;
+
+    /* ── Text: 5-level hierarchy ── */
+    --text-primary: #f0f0f5;
+    --text-secondary: #a0a3b1;
+    --text-tertiary: #6b6e7d;
+    --text-muted: #44475a;
+    --text-ghost: #2a2d3a;
+
+    /* ── Borders ── */
+    --border-subtle: rgba(255,255,255,0.04);
+    --border-default: rgba(255,255,255,0.07);
+    --border-strong: rgba(255,255,255,0.12);
+    --border-accent: rgba(255,255,255,0.18);
+
+    /* ── Accents: semantic, saturated ── */
+    --blue: #5b8def;
+    --blue-dim: rgba(91,141,239,0.12);
+    --blue-glow: rgba(91,141,239,0.25);
+
+    --green: #3dd68c;
+    --green-dim: rgba(61,214,140,0.10);
+    --green-glow: rgba(61,214,140,0.20);
+
+    --amber: #efb83d;
+    --amber-dim: rgba(239,184,61,0.10);
+    --amber-glow: rgba(239,184,61,0.20);
+
+    --red: #ef5b5b;
+    --red-dim: rgba(239,91,91,0.10);
+    --red-glow: rgba(239,91,91,0.20);
+    --red-strong: rgba(239,91,91,0.35);
+
+    --purple: #a78bfa;
+    --purple-dim: rgba(167,139,250,0.10);
+
+    /* ── Fonts ── */
+    --font-display: 'Instrument Serif', Georgia, serif;
+    --font-body: 'DM Sans', system-ui, sans-serif;
+    --font-mono: 'IBM Plex Mono', 'SF Mono', 'Consolas', monospace;
+
+    /* ── Radii ── */
+    --r-sm: 4px;
+    --r-md: 8px;
+    --r-lg: 12px;
+    --r-xl: 16px;
+
+    /* ── Shadows ── */
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.3);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.4);
+    --shadow-lg: 0 8px 32px rgba(0,0,0,0.5);
+    --shadow-glow-blue: 0 0 20px rgba(91,141,239,0.15);
+    --shadow-glow-red: 0 0 20px rgba(239,91,91,0.15);
+  }
+
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: var(--font-body);
+    font-size: 13px;
+    color: var(--text-primary);
+    background: var(--bg-void);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+    border-radius: var(--r-sm);
+  }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--bg-overlay); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--bg-hover); }
+  * { scrollbar-width: thin; scrollbar-color: var(--bg-overlay) transparent; }
+
+  /* ══════════════════════════════════════════════════
+     LAYOUT
+     ══════════════════════════════════════════════════ */
+  #app { display: flex; flex-direction: column; height: 100vh; }
+
+  /* ── Top Bar ── */
+  #topbar {
+    height: 52px;
+    background: var(--bg-base);
+    border-bottom: 1px solid var(--border-default);
+    display: flex;
+    align-items: center;
+    padding: 0 20px;
+    gap: 16px;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 10;
+  }
+
+  .topbar-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .topbar-brand .wordmark {
+    font-family: var(--font-display);
+    font-size: 22px;
+    color: var(--text-primary);
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+  .topbar-brand .label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--text-muted);
+    padding: 3px 8px;
+    border: 1px solid var(--border-default);
+    border-radius: var(--r-sm);
+    line-height: 1;
+  }
+
+  .topbar-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: 8px;
+  }
+  .pulse-ring {
+    position: relative;
+    width: 8px; height: 8px;
+    flex-shrink: 0;
+  }
+  .pulse-ring::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--green);
+  }
+  .pulse-ring::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border-radius: 50%;
+    border: 1.5px solid var(--green);
+    opacity: 0;
+    animation: ring-pulse 2.5s ease-out infinite;
+  }
+  .pulse-ring.error::before { background: var(--red); }
+  .pulse-ring.error::after { border-color: var(--red); animation: none; }
+  @keyframes ring-pulse {
+    0% { opacity: 0.6; transform: scale(0.8); }
+    100% { opacity: 0; transform: scale(1.8); }
+  }
+  .topbar-status .conn-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-tertiary);
+    letter-spacing: 0.3px;
+  }
+
+  .topbar-divider {
+    width: 1px;
+    height: 24px;
+    background: var(--border-default);
+    margin: 0 4px;
+  }
+
+  .topbar-metrics {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin-left: auto;
+  }
+  .metric {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 18px;
+    border-right: 1px solid var(--border-subtle);
+    height: 32px;
+  }
+  .metric:last-child { border-right: none; }
+  .metric .m-icon {
+    font-size: 14px;
+    opacity: 0.5;
+  }
+  .metric .m-val {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--text-primary);
+    line-height: 1;
+  }
+  .metric .m-label {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text-muted);
+    line-height: 1;
+  }
+  .metric .m-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  /* ── Main Grid ── */
+  #main { display: flex; flex: 1; overflow: hidden; }
+
+  /* ── Sidebar ── */
+  #sidebar {
+    width: 320px;
+    background: var(--bg-base);
+    border-right: 1px solid var(--border-default);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+
+  .sidebar-header {
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .search-wrap {
+    position: relative;
+  }
+  .search-wrap .search-icon {
+    position: absolute;
+    left: 11px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 13px;
+    color: var(--text-muted);
+    pointer-events: none;
+  }
+  .search-wrap input {
+    width: 100%;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--r-md);
+    padding: 9px 12px 9px 34px;
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+  }
+  .search-wrap input:focus {
+    border-color: var(--blue);
+    box-shadow: var(--shadow-glow-blue);
+    background: var(--bg-elevated);
+  }
+  .search-wrap input::placeholder { color: var(--text-muted); }
+
+  /* Filter tabs */
+  .filter-tabs {
+    display: flex;
+    gap: 4px;
+  }
+  .filter-tab {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+    padding: 4px 10px;
+    border-radius: var(--r-sm);
+    border: none;
+    background: none;
+    cursor: pointer;
+    transition: color 0.15s, background 0.15s;
+    line-height: 1.3;
+  }
+  .filter-tab:hover { color: var(--text-tertiary); background: var(--bg-surface); }
+  .filter-tab.active { color: var(--text-primary); background: var(--bg-elevated); }
+  .filter-tab .tab-count {
+    margin-left: 4px;
+    color: var(--text-muted);
+  }
+  .filter-tab.active .tab-count { color: var(--text-secondary); }
+  .filter-tab.has-errors .tab-count { color: var(--red); }
+
+  /* User list */
+  #user-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px 0;
+  }
+
+  .user-card {
+    padding: 10px 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: background 0.12s;
+    border-left: 3px solid transparent;
+    position: relative;
+  }
+  .user-card:hover { background: var(--bg-surface); }
+  .user-card.active {
+    background: var(--blue-dim);
+    border-left-color: var(--blue);
+  }
+
+  .user-avatar {
+    width: 36px; height: 36px;
+    border-radius: var(--r-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    flex-shrink: 0;
+    position: relative;
+  }
+  .avatar-active { background: var(--green-dim); color: var(--green); }
+  .avatar-idle { background: var(--bg-elevated); color: var(--text-tertiary); }
+  .avatar-onboarding { background: var(--amber-dim); color: var(--amber); }
+  .avatar-error { background: var(--red-dim); color: var(--red); }
+
+  /* Online indicator dot */
+  .user-avatar .online-dot {
+    position: absolute;
+    bottom: -1px;
+    right: -1px;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--green);
+    border: 2px solid var(--bg-base);
+  }
+
+  .user-info { flex: 1; min-width: 0; }
+  .user-email {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .user-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 2px;
+  }
+  .user-meta .time-ago {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-tertiary);
+  }
+
+  .user-badges {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+  .pill {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 500;
+    padding: 2px 7px;
+    border-radius: 99px;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+  .pill-count { background: var(--bg-elevated); color: var(--text-secondary); }
+  .pill-error { background: var(--red-dim); color: var(--red); }
+  .pill-active { background: var(--green-dim); color: var(--green); font-size: 9px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .pill-onboarding { background: var(--amber-dim); color: var(--amber); font-size: 9px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .pill-cost { background: var(--bg-elevated); color: var(--text-secondary); }
+  .pill-suspended {
+    background: var(--red-dim);
+    color: var(--red);
+    font-weight: 600;
+  }
+  .suspend-toggle-btn {
+    padding: 2px 8px;
+    border-radius: var(--r-sm);
+    border: 1px solid;
+    font-size: 11px;
+    font-family: var(--font-body);
+    cursor: pointer;
+    transition: all 0.15s;
+    background: transparent;
+  }
+  .suspend-toggle-btn.btn-suspend {
+    border-color: var(--red);
+    color: var(--red);
+  }
+  .suspend-toggle-btn.btn-suspend:hover {
+    background: var(--red-dim);
+  }
+  .suspend-toggle-btn.btn-activate {
+    border-color: var(--green);
+    color: var(--green);
+  }
+  .suspend-toggle-btn.btn-activate:hover {
+    background: var(--green-dim);
+  }
+
+  .sort-bar { padding: 0 14px 8px; }
+  .sort-select {
+    width: 100%;
+    height: 36px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding: 0 12px;
+    outline: none;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%236b6e7d'%3E%3Cpath d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+  }
+  .sort-select:focus { border-color: var(--blue); }
+
+  /* ── Right Panel ── */
+  #panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg-void);
+  }
+
+  #panel-empty {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: var(--text-muted);
+  }
+  .empty-graphic {
+    width: 64px; height: 64px;
+    border-radius: var(--r-xl);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    opacity: 0.4;
+  }
+  .empty-text {
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+  .empty-hint {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-ghost);
+    letter-spacing: 0.3px;
+  }
+
+  /* ── Profile Banner ── */
+  #profile-banner {
+    background: var(--bg-base);
+    border-bottom: 1px solid var(--border-default);
+    flex-shrink: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease;
+  }
+
+  .profile-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 20px;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.15s;
+  }
+  .profile-top:hover { background: var(--bg-surface); }
+
+  .profile-identity {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .profile-identity .big-avatar {
+    width: 40px; height: 40px;
+    border-radius: var(--r-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 600;
+    background: var(--blue-dim);
+    color: var(--blue);
+  }
+  .profile-identity .name-block h2 {
+    font-family: var(--font-body);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-primary);
+    line-height: 1.2;
+  }
+  .profile-identity .name-block .sub {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-tertiary);
+    margin-top: 1px;
+  }
+
+  .profile-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn-ghost {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--text-tertiary);
+    padding: 5px 10px;
+    border: 1px solid var(--border-default);
+    border-radius: var(--r-sm);
+    background: var(--bg-elevated);
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+  }
+  .btn-ghost:hover { background: var(--bg-overlay); color: var(--text-secondary); border-color: var(--border-strong); }
+
+  .profile-body { padding: 0 20px 14px; }
+
+  /* KPI strip */
+  .kpi-strip {
+    display: flex;
+    gap: 0;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--r-md);
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+  .kpi {
+    flex: 1;
+    padding: 10px 14px;
+    border-right: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .kpi:last-child { border-right: none; }
+  .kpi .kpi-val {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 16px;
+    color: var(--text-primary);
+    line-height: 1.2;
+  }
+  .kpi .kpi-val.error-val { color: var(--red); }
+  .kpi .kpi-val.kpi-val-error { color: var(--red); }
+  .kpi .kpi-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text-muted);
+    line-height: 1;
+  }
+
+  /* Profile detail rows */
+  .profile-details {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+    font-size: 12px;
+    margin-bottom: 12px;
+  }
+  .detail-item {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .detail-item .d-key {
+    color: var(--text-muted);
+    font-size: 11px;
+  }
+  .detail-item .d-val {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  /* Scheduled tasks */
+  .tasks-section {
+    font-size: 12px;
+  }
+  .tasks-header {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .tasks-header::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border-subtle);
+  }
+
+  .task-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    margin-bottom: 8px;
+    overflow: hidden;
+  }
+  .task-card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    min-height: 48px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .task-card-header:hover { background: var(--bg-elevated); }
+  .task-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--amber);
+    flex-shrink: 0;
+  }
+  .task-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-primary);
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .task-schedule {
+    font-size: 12px;
+    color: var(--text-secondary);
+    flex-shrink: 0;
+  }
+  .task-last-run {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+  .task-status-ok { color: var(--green); }
+  .task-status-fail { color: var(--red); }
+  .task-chevron {
+    font-size: 12px;
+    color: var(--text-muted);
+    transition: transform 0.2s;
+    flex-shrink: 0;
+  }
+  .task-card.expanded .task-chevron { transform: rotate(180deg); }
+  .task-card-body {
+    display: none;
+    padding: 12px 14px;
+    border-top: 1px solid var(--border-subtle);
+  }
+  .task-card.expanded .task-card-body { display: block; }
+  .task-prompt-full {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-word;
+    margin-bottom: 8px;
+  }
+  .task-type-badge {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: var(--bg-elevated);
+    color: var(--text-muted);
+  }
+  .no-tasks {
+    color: var(--text-muted);
+    font-style: italic;
+    font-size: 13px;
+    padding: 4px 0;
+  }
+
+  /* ── Chat Log ── */
+  #chat-log {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 24px;
+  }
+
+  /* Date separator */
+  .date-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 20px 0 14px;
+  }
+  .date-divider::before, .date-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border-subtle);
+  }
+  .date-divider span {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    text-transform: uppercase;
+  }
+
+  /* Message groups */
+  .msg-group {
+    margin-bottom: 16px;
+    animation: msg-in 0.25s ease-out;
+  }
+  @keyframes msg-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Chat bubble */
+  .chat-bubble {
+    border-radius: var(--r-md);
+    padding: 10px 14px;
+    margin-bottom: 4px;
+    max-width: 90%;
+    border: 1px solid transparent;
+    position: relative;
+  }
+
+  .bubble-incoming {
+    background: var(--bg-surface);
+    border-color: var(--border-subtle);
+  }
+  .bubble-outgoing {
+    background: var(--green-dim);
+    border-color: rgba(61,214,140,0.08);
+  }
+  .bubble-scheduled {
+    background: var(--amber-dim);
+    border-color: rgba(239,184,61,0.06);
+  }
+  .bubble-failure {
+    background: var(--red-dim);
+    border-color: rgba(239,91,91,0.12);
+    box-shadow: var(--shadow-glow-red);
+  }
+  .bubble-internal {
+    background: var(--bg-surface);
+    border-color: var(--border-subtle);
+    opacity: 0.6;
+  }
+
+  .bubble-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-size: 11px;
+  }
+  .bubble-icon { font-size: 13px; line-height: 1; }
+  .bubble-sender {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+  .bubble-incoming .bubble-sender { color: var(--blue); }
+  .bubble-outgoing .bubble-sender { color: var(--green); }
+  .bubble-scheduled .bubble-sender { color: var(--amber); }
+  .bubble-failure .bubble-sender { color: var(--red); }
+  .bubble-internal .bubble-sender { color: var(--text-tertiary); }
+
+  .bubble-ts {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+  .bubble-meta-right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+  .meta-duration { color: var(--text-tertiary); }
+  .meta-tools { color: var(--text-tertiary); }
+  .meta-tools-err { color: var(--red); }
+  .meta-status-ok { color: var(--green); font-size: 12px; }
+  .meta-status-err { color: var(--red); font-size: 12px; }
+
+  .bubble-text {
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text-primary);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .bubble-text.muted-text { color: var(--text-muted); font-style: italic; }
+  .bubble-text.error-text {
+    color: var(--red);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  /* Error detail box */
+  .error-detail-box {
+    margin-top: 8px;
+    padding: 8px 10px;
+    background: rgba(0,0,0,0.3);
+    border-radius: var(--r-sm);
+    border: 1px solid var(--red-dim);
+  }
+  .error-detail-box .ed-row {
+    display: flex;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-tertiary);
+    line-height: 1.5;
+  }
+  .error-detail-box .ed-key { color: var(--text-muted); min-width: 60px; }
+  .error-detail-box .ed-val { color: var(--text-secondary); }
+  .error-detail-box .trace-link {
+    color: var(--blue);
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-color: rgba(91,141,239,0.3);
+    transition: text-decoration-color 0.15s;
+  }
+  .error-detail-box .trace-link:hover { text-decoration-color: var(--blue); }
+
+  /* Load earlier */
+  #load-earlier {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    padding: 10px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--r-md);
+    color: var(--text-tertiary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    cursor: pointer;
+    text-align: center;
+    margin-bottom: 12px;
+    transition: all 0.15s;
+    letter-spacing: 0.3px;
+  }
+  #load-earlier:hover { background: var(--bg-elevated); color: var(--text-secondary); border-color: var(--border-default); }
+
+  /* ── Profile collapsed state ── */
+  #profile-banner.collapsed .profile-body { display: none; }
+
+  /* ── Animations ── */
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  .fade-in { animation: fade-in 0.3s ease-out; }
+
+  /* ══════════════════════════════════════════════════
+     LOGIN PAGE
+     ══════════════════════════════════════════════════ */
+  #login-page {
+    display: none;
+    height: 100vh;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-void);
+  }
+  #login-page.visible { display: flex; }
+
+  .login-card {
+    width: 360px;
+    background: var(--bg-base);
+    border: 1px solid var(--border-default);
+    border-radius: var(--r-xl);
+    padding: 40px 32px 32px;
+    box-shadow: var(--shadow-lg);
+  }
+  .login-brand {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+  .login-brand .wordmark {
+    font-family: var(--font-display);
+    font-size: 36px;
+    color: var(--text-primary);
+    letter-spacing: -0.02em;
+  }
+  .login-brand .subtitle {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+    margin-top: 6px;
+  }
+  .login-field {
+    margin-bottom: 16px;
+  }
+  .login-field label {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+  .login-field input {
+    width: 100%;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--r-md);
+    padding: 10px 14px;
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .login-field input:focus {
+    border-color: var(--amber);
+    box-shadow: 0 0 0 3px var(--amber-dim);
+  }
+  .login-error {
+    display: none;
+    background: var(--red-dim);
+    border: 1px solid rgba(239,91,91,0.15);
+    border-radius: var(--r-md);
+    padding: 8px 12px;
+    font-size: 12px;
+    color: var(--red);
+    margin-bottom: 16px;
+  }
+  .login-error.visible { display: block; }
+  .login-btn {
+    width: 100%;
+    padding: 11px;
+    background: var(--amber);
+    color: var(--bg-void);
+    border: none;
+    border-radius: var(--r-md);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .login-btn:hover { opacity: 0.9; }
+  .login-btn:active { transform: scale(0.98); }
+  .login-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* ══════════════════════════════════════════════════
+     COMPOSER (inline at bottom of panel)
+     ══════════════════════════════════════════════════ */
+  #composer {
+    flex-shrink: 0;
+    border-top: 1px solid var(--border-default);
+    background: var(--bg-base);
+    border-left: 3px solid var(--amber);
+    transition: border-left-color 0.2s ease-out;
+  }
+  #composer.review-state { border-left-color: var(--green); }
+  #composer.error-state { border-left-color: var(--red); }
+  #composer.sent-state { border-left-color: var(--green); }
+
+  /* Composer transitions */
+  #composer > div {
+    animation: fade-in 0.2s ease-out;
+  }
+
+  /* ── Idle state ── */
+  .composer-idle {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    padding: 12px 16px;
+  }
+  .composer-idle textarea {
+    flex: 1;
+    min-height: 44px;
+    max-height: 140px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--r-md);
+    padding: 12px 14px;
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 14px;
+    line-height: 1.6;
+    outline: none;
+    resize: none;
+    overflow-y: auto;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .composer-idle textarea:focus {
+    border-color: var(--amber);
+    box-shadow: 0 0 0 3px var(--amber-dim);
+  }
+  .composer-idle textarea::placeholder { color: var(--text-muted); }
+
+  .composer-mode-select {
+    height: 36px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-default);
+    border-radius: var(--r-md);
+    padding: 0 10px;
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    outline: none;
+    flex-shrink: 0;
+    appearance: auto;
+    transition: border-color 0.15s;
+  }
+  .composer-mode-select:focus {
+    border-color: var(--amber);
+  }
+
+  .composer-send-btn {
+    width: 36px;
+    height: 36px;
+    background: var(--amber);
+    color: var(--bg-void);
+    border: none;
+    border-radius: var(--r-md);
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .composer-send-btn:hover { opacity: 0.85; }
+  .composer-send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ── Executing state ── */
+  .exec-container {
+    padding: 14px 16px;
+  }
+  .exec-instruction {
+    height: 60px;
+    background: var(--amber-dim);
+    border: 1px solid rgba(239,184,61,0.12);
+    border-radius: var(--r-md);
+    padding: 10px 14px;
+    margin-bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .exec-instruction .exec-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--amber);
+    margin-bottom: 2px;
+  }
+  .exec-instruction .exec-text {
+    font-size: 14px;
+    color: var(--text-primary);
+    line-height: 1.6;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Status bar (Quick mode) */
+  .exec-status-bar {
+    height: 48px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    color: var(--text-tertiary);
+    margin-bottom: 8px;
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+  .exec-spinner {
+    width: 14px; height: 14px;
+    border: 2px solid var(--amber-dim);
+    border-top-color: var(--amber);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    flex-shrink: 0;
+  }
+  .exec-step {
+    flex: 1;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--text-secondary);
+    font-size: 14px;
+  }
+  .exec-elapsed {
+    color: var(--text-muted);
+    flex-shrink: 0;
+    font-size: 13px;
+  }
+
+  /* Footer (shared) */
+  .exec-footer {
+    height: 40px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .exec-summary {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-tertiary);
+    cursor: pointer;
+    transition: color 0.15s;
+  }
+  .exec-summary:hover { color: var(--amber); text-decoration: underline; }
+  .exec-cancel-btn {
+    margin-left: auto;
+    height: 36px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--red);
+    background: var(--red-dim);
+    border: 1px solid rgba(239,91,91,0.2);
+    border-radius: var(--r-md);
+    padding: 0 14px;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+  .exec-cancel-btn:hover { background: rgba(239,91,91,0.2); }
+
+  /* Tool log (Deep Dive mode) */
+  .exec-tool-log {
+    background: var(--bg-void);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--r-md);
+    max-height: calc(50vh - 160px);
+    overflow-y: auto;
+    margin-bottom: 10px;
+    padding: 6px;
+  }
+  .tool-card {
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--r-md);
+    margin-bottom: 4px;
+    overflow: hidden;
+    transition: border-color 0.2s ease-out;
+  }
+  .tool-card:last-child { margin-bottom: 0; }
+  .tool-card.active { border-color: var(--amber); }
+  .tool-card .tool-header {
+    height: 40px;
+    background: var(--bg-elevated);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 10px;
+  }
+  .tool-card .tool-name {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-primary);
+    flex: 1;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .tool-card .tool-status {
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+  .tool-card .tool-duration {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+  .tool-card .tool-body {
+    background: var(--bg-surface);
+    padding: 6px 10px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .tool-card .tool-input {
+    color: var(--text-tertiary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tool-card .tool-output {
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  @keyframes tool-pulse {
+    0%, 100% { border-color: var(--amber); }
+    50% { border-color: var(--amber-glow); box-shadow: 0 0 8px var(--amber-dim); }
+  }
+  .tool-card.active {
+    animation: tool-pulse 2s ease-in-out infinite;
+  }
+
+  /* ── Review state ── */
+  .review-container {
+    padding: 14px 16px;
+  }
+  .review-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .review-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--green);
+  }
+  .review-meta {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  .review-textarea {
+    width: 100%;
+    min-height: 120px;
+    max-height: 60vh;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: var(--r-md);
+    padding: 12px 14px;
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 14px;
+    line-height: 1.6;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s;
+    margin-bottom: 10px;
+  }
+  .review-textarea:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px var(--green-dim);
+  }
+  .review-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .review-btn {
+    height: 36px;
+    padding: 0 16px;
+    border: none;
+    border-radius: var(--r-md);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .review-btn:hover { opacity: 0.85; }
+  .btn-send { background: var(--green); color: var(--bg-void); }
+  .btn-retry { background: var(--amber-dim); color: var(--amber); }
+  .btn-discard {
+    background: transparent;
+    color: var(--text-muted);
+    border: 1px solid var(--border-default);
+  }
+  .btn-discard:hover { color: var(--red); border-color: var(--red); }
+
+  /* ── Sent state ── */
+  .composer-sent {
+    height: 60px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 16px;
+    font-size: 14px;
+    color: var(--green);
+  }
+  .sent-check { font-size: 16px; }
+  .sent-actions {
+    margin-left: auto;
+    display: flex;
+    gap: 8px;
+  }
+
+  /* ── Error state ── */
+  .composer-error {
+    padding: 14px 16px;
+  }
+  .error-box {
+    background: var(--red-dim);
+    border: 1px solid rgba(239,91,91,0.15);
+    border-radius: var(--r-md);
+    padding: 12px 14px;
+    margin-bottom: 10px;
+  }
+  .error-box .error-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--red);
+    margin-bottom: 4px;
+  }
+  .error-box .error-msg {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    color: var(--text-primary);
+    line-height: 1.6;
+  }
+  .error-dismiss-btn {
+    height: 36px;
+    padding: 0 16px;
+    background: var(--bg-elevated);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-default);
+    border-radius: var(--r-md);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .error-dismiss-btn:hover { opacity: 0.85; }
+
+  /* Admin marker on chat bubbles */
+  .admin-marker {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: var(--amber);
+    margin-left: 6px;
+  }
+  .admin-marker .admin-bolt {
+    font-size: 12px;
+  }
+  .admin-marker .admin-text {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+</style>
+</head>
+<body>
+<!-- ── Login Page ── -->
+<div id="login-page">
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="wordmark">Synth</div>
+      <div class="subtitle">Mission Control</div>
+    </div>
+    <form id="login-form" autocomplete="on">
+      <div class="login-field">
+        <label for="login-email">Email</label>
+        <input type="email" id="login-email" name="email" autocomplete="email" required placeholder="admin@example.com">
+      </div>
+      <div class="login-field">
+        <label for="login-password">Password</label>
+        <input type="password" id="login-password" name="password" autocomplete="current-password" required placeholder="••••••••">
+      </div>
+      <div class="login-error" id="login-error"></div>
+      <button type="submit" class="login-btn" id="login-submit">Sign In</button>
+    </form>
+  </div>
+</div>
+
+<div id="app" style="display:none;">
+  <!-- ── Top Bar ── -->
+  <div id="topbar">
+    <div class="topbar-brand">
+      <span class="wordmark">Synth</span>
+      <span class="label">Admin</span>
+    </div>
+    <div class="topbar-status">
+      <div class="pulse-ring" id="conn-dot"></div>
+      <span class="conn-label" id="conn-label">Connected</span>
+    </div>
+
+    <div class="topbar-divider"></div>
+
+    <div class="topbar-metrics">
+      <div class="metric">
+        <div class="m-stack">
+          <span class="m-val" id="st-users">—</span>
+          <span class="m-label">Users</span>
+        </div>
+      </div>
+      <div class="metric">
+        <div class="m-stack">
+          <span class="m-val" id="st-active">—</span>
+          <span class="m-label">Active</span>
+        </div>
+      </div>
+      <div class="metric">
+        <div class="m-stack">
+          <span class="m-val" id="st-messages">—</span>
+          <span class="m-label">Messages</span>
+        </div>
+      </div>
+      <div class="metric">
+        <div class="m-stack">
+          <span class="m-val" id="st-cost">—</span>
+          <span class="m-label">Cost (est.)</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Main ── -->
+  <div id="main">
+    <!-- Sidebar -->
+    <div id="sidebar">
+      <div class="sidebar-header">
+        <div class="search-wrap">
+          <span class="search-icon">⌕</span>
+          <input type="text" id="search-input" placeholder="Search users…">
+        </div>
+        <div class="filter-tabs" id="filter-tabs">
+          <button class="filter-tab active" data-filter="all">All <span class="tab-count" id="tab-all-count"></span></button>
+          <button class="filter-tab" data-filter="active">Active</button>
+          <button class="filter-tab" data-filter="errors">Errors</button>
+          <button class="filter-tab" data-filter="onboarding">New</button>
+        </div>
+        <div class="sort-bar">
+          <select id="sort-select" class="sort-select">
+            <option value="recent">Sort: Most Recent</option>
+            <option value="messages">Sort: Most Messages</option>
+            <option value="cost">Sort: Highest Cost (est.)</option>
+            <option value="errors">Sort: Most Errors</option>
+          </select>
+        </div>
+      </div>
+      <div id="user-list"></div>
+    </div>
+
+    <!-- Right Panel -->
+    <div id="panel">
+      <div id="panel-empty">
+        <div class="empty-graphic">◉</div>
+        <span class="empty-text">Select a user to view conversations</span>
+        <span class="empty-hint">Click a user from the sidebar or use ⌕ to search</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  // ── State ──
+  let selectedUserId = null;
+  let users = [];
+  let oldestTimestamp = null;
+  let newestTimestamp = null;
+  let hasMoreOlder = false;
+  let profileCollapsed = false;
+  let searchFilter = '';
+  let statusFilter = 'all';
+  let pollOk = true;
+  let sortMode = 'recent';
+
+  // ── Helpers ──
+  function toIST(iso) {
+    if (!iso) return '—';
+    return new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', hour12: false });
+  }
+  function toISTTime(iso) {
+    if (!iso) return '';
+    return new Date(iso).toLocaleString('en-IN', {
+      timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+    });
+  }
+  function toISTDate(iso) {
+    if (!iso) return '';
+    return new Date(iso).toLocaleDateString('en-IN', {
+      timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric'
+    });
+  }
+  function relativeTime(iso) {
+    if (!iso) return 'never';
+    const diff = Date.now() - new Date(iso).getTime();
+    const mins = Math.floor(diff / 60000);
+    if (mins < 1) return 'just now';
+    if (mins < 60) return mins + 'm ago';
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return hrs + 'h ago';
+    const days = Math.floor(hrs / 24);
+    if (days < 30) return days + 'd ago';
+    return toISTDate(iso);
+  }
+  function fmtDuration(ms) {
+    if (ms == null) return '—';
+    if (ms < 1000) return ms + 'ms';
+    return (ms / 1000).toFixed(1) + 's';
+  }
+  function fmtTokens(n) {
+    if (n == null || n === 0) return '0';
+    if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+    if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
+    return String(n);
+  }
+  function fmtCost(n) { return '$' + (n || 0).toFixed(2); }
+  function humanSchedule(type, value) {
+    if (type === 'interval') {
+      const s = parseInt(value, 10);
+      if (isNaN(s)) return value;
+      if (s < 60) return 'Every ' + s + ' seconds';
+      if (s < 3600) {
+        const m = Math.round(s / 60);
+        return 'Every ' + m + ' minute' + (m > 1 ? 's' : '');
+      }
+      if (s < 86400) {
+        const h = Math.round(s / 3600);
+        return 'Every ' + h + ' hour' + (h > 1 ? 's' : '');
+      }
+      const d = Math.round(s / 86400);
+      return 'Every ' + d + ' day' + (d > 1 ? 's' : '');
+    }
+    if (type === 'cron') {
+      const p = (value || '').split(/\s+/);
+      if (p.length < 5) return value;
+      const [min, hr, dom, mon, dow] = p;
+      const dayNames = {
+        '0':'Sunday','1':'Monday','2':'Tuesday','3':'Wednesday',
+        '4':'Thursday','5':'Friday','6':'Saturday'
+      };
+      let timeStr = '';
+      if (hr !== '*' && min !== '*') {
+        const h = parseInt(hr, 10);
+        const m = parseInt(min, 10);
+        const ampm = h >= 12 ? 'PM' : 'AM';
+        const h12 = h === 0 ? 12 : h > 12 ? h - 12 : h;
+        timeStr = h12 + ':' + String(m).padStart(2, '0') + ' ' + ampm;
+      }
+      if (dow !== '*' && dom === '*') {
+        const days = dow.split(',').map(d => dayNames[d] || d);
+        if (days.length === 5 && !days.includes('Saturday') && !days.includes('Sunday')) {
+          return timeStr ? 'Weekdays at ' + timeStr : 'Weekdays';
+        }
+        if (days.length === 2 && days.includes('Saturday') && days.includes('Sunday')) {
+          return timeStr ? 'Weekends at ' + timeStr : 'Weekends';
+        }
+        return timeStr ? days.join(', ') + ' at ' + timeStr : days.join(', ');
+      }
+      if (dom !== '*' && dow === '*') {
+        const suffix = dom === '1' ? 'st' : dom === '2' ? 'nd' : dom === '3' ? 'rd' : 'th';
+        return timeStr ? dom + suffix + ' of every month at ' + timeStr : dom + suffix + ' of every month';
+      }
+      if (hr.startsWith('*/')) {
+        return 'Every ' + hr.slice(2) + ' hours';
+      }
+      if (dom === '*' && dow === '*') {
+        return timeStr ? 'Every day at ' + timeStr : 'Every day';
+      }
+      return value;
+    }
+    return value;
+  }
+  function esc(s) {
+    if (!s) return '';
+    const d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+  }
+  function getInitials(email) {
+    if (!email) return '?';
+    const name = email.split('@')[0];
+    const parts = name.split(/[._-]/);
+    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+    return name.slice(0, 2).toUpperCase();
+  }
+  async function api(path) {
+    const r = await fetch(path);
+    if (!r.ok) throw new Error(r.statusText);
+    return r.json();
+  }
+
+  // ── Connection Status ──
+  function setConnected(ok) {
+    pollOk = ok;
+    const dot = document.getElementById('conn-dot');
+    const lbl = document.getElementById('conn-label');
+    if (ok) {
+      dot.classList.remove('error');
+      lbl.textContent = 'Connected';
+    } else {
+      dot.classList.add('error');
+      lbl.textContent = 'Disconnected';
+    }
+  }
+
+  // ── Stats ──
+  async function refreshStats() {
+    try {
+      const s = await api('/api/stats');
+      document.getElementById('st-users').textContent = s.totalUsers;
+      document.getElementById('st-active').textContent = s.activeToday;
+      document.getElementById('st-messages').textContent = s.messagesToday;
+      document.getElementById('st-cost').textContent = '~' + fmtCost(s.estCostToday);
+      setConnected(true);
+    } catch (e) {
+      setConnected(false);
+    }
+  }
+
+  // ── User List ──
+  async function refreshUsers() {
+    try {
+      users = await api('/api/users');
+      renderUserList();
+      setConnected(true);
+    } catch (e) {
+      setConnected(false);
+    }
+  }
+
+  function getUserStatus(u) {
+    const isActive = u.last_active && (Date.now() - new Date(u.last_active).getTime() < 30 * 60000);
+    if (u.status === 'onboarding' && u.message_count === 0) return 'onboarding';
+    if (isActive) return 'active';
+    return 'idle';
+  }
+
+  function filterUsers(list) {
+    let filtered = list;
+    const search = searchFilter.toLowerCase();
+    if (search) {
+      filtered = filtered.filter(u => (u.email || '').toLowerCase().includes(search));
+    }
+    if (statusFilter === 'active') {
+      filtered = filtered.filter(u => getUserStatus(u) === 'active');
+    } else if (statusFilter === 'onboarding') {
+      filtered = filtered.filter(u => getUserStatus(u) === 'onboarding');
+    } else if (statusFilter === 'errors') {
+      // Users with recent errors — we'll check if they have error traces
+      // For now, filter by those who have a high error indicator (we'd need error data per user)
+      // Placeholder: show all for now, this can be enhanced with user-level error counts
+      filtered = filtered.filter(u => u.error_count > 0);
+    }
+    return filtered;
+  }
+
+  function showSuspendModal(userId, email) {
+    const existing = document.getElementById('suspend-modal');
+    if (existing) existing.remove();
+
+    const modal = document.createElement('div');
+    modal.id = 'suspend-modal';
+    modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:9999;';
+    modal.innerHTML = `
+      <div style="background:var(--bg-elevated);border:1px solid var(--border-default);border-radius:var(--r-lg);padding:24px;width:420px;max-width:90vw;">
+        <h3 style="margin-bottom:12px;font-size:15px;">Suspend ${esc(email)}?</h3>
+        <textarea id="suspend-reason" rows="3" placeholder="Custom message (leave blank for default)" style="width:100%;background:var(--bg-surface);border:1px solid var(--border-default);border-radius:var(--r-md);padding:8px;color:var(--text-primary);font-family:var(--font-body);font-size:13px;resize:vertical;margin-bottom:8px;"></textarea>
+        <div style="font-size:11px;color:var(--text-tertiary);margin-bottom:16px;">Default: "You've exceeded your free usage. Please contact engg@basethesis.com to be moved to paid usage."</div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;">
+          <button id="suspend-cancel" style="padding:6px 16px;border-radius:var(--r-md);border:1px solid var(--border-default);background:transparent;color:var(--text-secondary);cursor:pointer;font-family:var(--font-body);">Cancel</button>
+          <button id="suspend-confirm" style="padding:6px 16px;border-radius:var(--r-md);border:none;background:var(--red);color:white;cursor:pointer;font-family:var(--font-body);font-weight:600;">Suspend</button>
+        </div>
+      </div>`;
+    document.body.appendChild(modal);
+
+    modal.querySelector('#suspend-cancel').addEventListener('click', () => modal.remove());
+    modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+    modal.querySelector('#suspend-confirm').addEventListener('click', () => {
+      const reason = modal.querySelector('#suspend-reason').value.trim();
+      modal.remove();
+      toggleUserSuspension(userId, 'suspend', reason || undefined);
+    });
+  }
+
+  async function toggleUserSuspension(userId, action, reason) {
+    try {
+      const r = await fetch(`/api/users/${encodeURIComponent(userId)}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, reason })
+      });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || 'Failed');
+
+      const user = users.find(u => u.id === userId);
+      if (user) {
+        user.suspendedAt = data.suspendedAt;
+        user.suspendedReason = data.suspendedReason;
+      }
+      renderUserList();
+      renderComposer();
+    } catch (err) {
+      alert('Failed to update user: ' + err.message);
+    }
+  }
+
+  function renderUserList() {
+    const container = document.getElementById('user-list');
+    const scrollTop = container.scrollTop;
+    let filtered = filterUsers(users);
+
+    filtered.sort((a, b) => {
+      if (sortMode === 'recent') {
+        if (!a.last_active && !b.last_active) return 0;
+        if (!a.last_active) return 1;
+        if (!b.last_active) return -1;
+        return b.last_active.localeCompare(a.last_active);
+      }
+      if (sortMode === 'messages') return (b.message_count || 0) - (a.message_count || 0);
+      if (sortMode === 'cost') return (b.est_cost || 0) - (a.est_cost || 0);
+      if (sortMode === 'errors') return (b.error_count || 0) - (a.error_count || 0);
+      return 0;
+    });
+
+    // Update tab counts
+    const allCount = users.length;
+    const activeCount = users.filter(u => getUserStatus(u) === 'active').length;
+    const errorCount = users.filter(u => u.error_count > 0).length;
+    const newCount = users.filter(u => getUserStatus(u) === 'onboarding').length;
+
+    const tabAllCount = document.getElementById('tab-all-count');
+    if (tabAllCount) tabAllCount.textContent = allCount ? allCount : '';
+
+    // Add error indicator to errors tab
+    const errTab = document.querySelector('[data-filter="errors"]');
+    if (errTab) {
+      errTab.classList.toggle('has-errors', errorCount > 0);
+    }
+
+    container.innerHTML = filtered.map(u => {
+      const status = getUserStatus(u);
+      const isActive = status === 'active';
+      const avatarClass = status === 'onboarding' ? 'avatar-onboarding'
+        : isActive ? 'avatar-active' : 'avatar-idle';
+      const selected = u.id === selectedUserId ? ' active' : '';
+      const initials = getInitials(u.email || u.id);
+      const hasErrors = u.error_count > 0;
+
+      let badgesHtml = '';
+      badgesHtml += `<span class="pill pill-count">${u.message_count}</span>`;
+      if (hasErrors) {
+        badgesHtml += `<span class="pill pill-error">${u.error_count} err</span>`;
+      }
+      if (status === 'onboarding') {
+        badgesHtml += `<span class="pill pill-onboarding">new</span>`;
+      }
+      if (u.suspendedAt) {
+        badgesHtml += '<span class="pill pill-suspended">suspended</span>';
+      }
+      if (u.est_cost > 0) {
+        badgesHtml += `<span class="pill pill-cost" title="Estimated from visible text ×5 context multiplier">~${fmtCost(u.est_cost)}</span>`;
+      }
+
+      const toggleBtn = u.suspendedAt
+        ? `<button class="suspend-toggle-btn btn-activate" data-action="activate" data-uid="${esc(u.id)}" data-email="${esc(u.email || u.id)}" title="Reactivate user">Activate</button>`
+        : `<button class="suspend-toggle-btn btn-suspend" data-action="suspend" data-uid="${esc(u.id)}" data-email="${esc(u.email || u.id)}" title="Suspend user">Suspend</button>`;
+
+      return `<div class="user-card${selected}" data-uid="${esc(u.id)}" tabindex="0">
+        <div class="user-avatar ${avatarClass}">
+          ${initials}
+          ${isActive ? '<div class="online-dot"></div>' : ''}
+        </div>
+        <div class="user-info">
+          <div class="user-email">${esc(u.email || u.id)}</div>
+          <div class="user-meta">
+            <span class="time-ago">${relativeTime(u.last_active)}</span>
+          </div>
+        </div>
+        <div class="user-badges">${badgesHtml}</div>
+        ${toggleBtn}
+      </div>`;
+    }).join('');
+
+    container.scrollTop = scrollTop;
+
+    container.querySelectorAll('.user-card').forEach(card => {
+      card.addEventListener('click', () => selectUser(card.dataset.uid));
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectUser(card.dataset.uid); }
+      });
+    });
+
+    container.querySelectorAll('.suspend-toggle-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const action = btn.dataset.action;
+        const uid = btn.dataset.uid;
+        const email = btn.dataset.email;
+        if (action === 'suspend') {
+          showSuspendModal(uid, email);
+        } else {
+          if (confirm(`Reactivate ${email}?`)) {
+            toggleUserSuspension(uid, 'activate');
+          }
+        }
+      });
+    });
+  }
+
+  // ── Filter Tabs ──
+  document.getElementById('filter-tabs').addEventListener('click', (e) => {
+    const tab = e.target.closest('.filter-tab');
+    if (!tab) return;
+    document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    statusFilter = tab.dataset.filter;
+    renderUserList();
+  });
+
+  // ── Sort Select ──
+  document.getElementById('sort-select').addEventListener('change', (e) => {
+    sortMode = e.target.value;
+    renderUserList();
+  });
+
+  // ── Select User ──
+  async function selectUser(userId) {
+    // Clear any active composer state from previous user
+    clearTimers();
+    selectedUserId = userId;
+    try { localStorage.setItem('synth_selected_user', userId); } catch {}
+    oldestTimestamp = null;
+    newestTimestamp = null;
+    hasMoreOlder = false;
+    renderUserList();
+    await Promise.all([loadProfile(userId), loadChats(userId)]);
+    // Restore composer state for this user (checks for executing/pending instructions)
+    await restoreComposerForUser(userId);
+  }
+
+  // ── Profile ──
+  async function loadProfile(userId) {
+    const panel = document.getElementById('panel');
+    try {
+      const p = await api('/api/user/' + encodeURIComponent(userId));
+      renderPanel(p);
+    } catch (e) {
+      panel.innerHTML = '<div id="panel-empty"><span class="empty-text">Failed to load profile</span></div>';
+    }
+  }
+
+  function renderPanel(p) {
+    const panel = document.getElementById('panel');
+    const channels = (p.channels || []).map(c =>
+      `${esc(c.channel_type)} (${toISTDate(c.linked_at)})`
+    ).join(', ') || '—';
+
+    const tasks = (p.scheduledTasks || []);
+    let tasksHtml;
+    if (tasks.length === 0) {
+      tasksHtml = '<span class="no-tasks">No scheduled tasks</span>';
+    } else {
+      tasksHtml = tasks.map(t => {
+        const human = humanSchedule(t.schedule_type, t.schedule_value);
+        const title = (t.prompt || '').slice(0, 40) + (t.prompt.length > 40 ? '...' : '');
+        const lastRun = t.last_run ? relativeTime(t.last_run) : 'Never';
+        const lastStatus = t.last_result
+          ? (t.last_result.startsWith('Paused') ? '✕' : '✓')
+          : '—';
+        const statusClass = lastStatus === '✕' ? 'task-status-fail' : lastStatus === '✓' ? 'task-status-ok' : '';
+        return `<div class="task-card">
+          <div class="task-card-header" onclick="this.parentElement.classList.toggle('expanded')">
+            <span class="task-dot"></span>
+            <span class="task-title">${esc(title)}</span>
+            <span class="task-schedule">${human}</span>
+            <span class="task-last-run">${lastRun} <span class="${statusClass}">${lastStatus}</span></span>
+            <span class="task-chevron">▾</span>
+          </div>
+          <div class="task-card-body">
+            <div class="task-prompt-full">${esc(t.prompt)}</div>
+            <div class="task-type-badge">${esc(t.schedule_type.toUpperCase())}</div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    const collClass = profileCollapsed ? ' collapsed' : '';
+    const initials = getInitials(p.email);
+    const errPct = p.errorRate.toFixed(1);
+    const isHighErr = p.errorRate > 5;
+
+    panel.innerHTML = `
+      <div id="profile-banner" class="${collClass}">
+        <div class="profile-top" id="profile-toggle">
+          <div class="profile-identity">
+            <div class="big-avatar">${initials}</div>
+            <div class="name-block">
+              <h2>${esc(p.email)}</h2>
+              <div class="sub">${esc(p.status)} · ${relativeTime(p.last_active || p.created_at)}</div>
+            </div>
+          </div>
+          <div class="profile-controls">
+            <button class="btn-ghost" id="toggle-btn">${profileCollapsed ? '▸ Expand' : '▾ Collapse'}</button>
+          </div>
+        </div>
+        <div class="profile-body">
+          <div class="kpi-strip">
+            <div class="kpi"><span class="kpi-val">${p.messageCount}</span><span class="kpi-label">Messages</span></div>
+            <div class="kpi"><span class="kpi-val">${fmtDuration(p.avgResponseMs)}</span><span class="kpi-label">Avg Response</span></div>
+            <div class="kpi"><span class="kpi-val ${isHighErr ? 'kpi-val-error' : ''}">${errPct}%</span><span class="kpi-label">Error Rate</span></div>
+            <div class="kpi" title="Estimated from visible text ×5 context multiplier"><span class="kpi-val">~${fmtTokens(p.estTokensIn)} / ~${fmtTokens(p.estTokensOut)}</span><span class="kpi-label">Tokens (est.)</span></div>
+            <div class="kpi" title="Estimated from visible text ×5 context multiplier"><span class="kpi-val ${p.estCost > 1 ? 'kpi-val-warn' : ''}">~${fmtCost(p.estCost)}</span><span class="kpi-label">Cost (est.)</span></div>
+          </div>
+          <div class="profile-details">
+            <div class="detail-item"><span class="d-key">Telegram:</span><span class="d-val">${esc(p.telegram_user_id || '—')}</span></div>
+            <div class="detail-item"><span class="d-key">Signed up:</span><span class="d-val">${toISTDate(p.created_at)}</span></div>
+            <div class="detail-item"><span class="d-key">Channels:</span><span class="d-val">${channels}</span></div>
+          </div>
+          <div class="tasks-section">
+            <div class="tasks-header">Scheduled Tasks (${tasks.length})</div>
+            ${tasksHtml}
+          </div>
+        </div>
+      </div>
+      <div id="chat-log"></div>
+      <div id="composer"></div>
+    `;
+
+    renderComposer();
+
+    document.getElementById('profile-toggle').addEventListener('click', () => {
+      profileCollapsed = !profileCollapsed;
+      const banner = document.getElementById('profile-banner');
+      banner.classList.toggle('collapsed');
+      document.getElementById('toggle-btn').textContent = profileCollapsed ? '▸ Expand' : '▾ Collapse';
+    });
+  }
+
+  // ── Chat Log ──
+  async function loadChats(userId) {
+    if (userId !== selectedUserId) return;
+    var attempts = 0;
+    while (attempts < 2) {
+      try {
+        var data = await api('/api/chats/' + encodeURIComponent(userId) + '?limit=100');
+        hasMoreOlder = data.hasMore;
+        var chats = data.chats || [];
+        if (chats.length > 0) {
+          oldestTimestamp = chats[0].started_at;
+          newestTimestamp = chats[chats.length - 1].started_at;
+        }
+        renderChatsInitial(chats);
+        return;
+      } catch (e) {
+        attempts++;
+        if (attempts < 2) {
+          await new Promise(function(r) { setTimeout(r, 1000); });
+        } else {
+          console.error('Failed to load chats:', e);
+          var log = document.getElementById('chat-log');
+          if (log) {
+            log.innerHTML = '<div style="text-align:center;padding:24px;color:var(--text-muted);font-size:14px;cursor:pointer;" id="chat-retry">Couldn\u2019t load chat history. Click to retry.</div>';
+            var retryEl = log.querySelector('#chat-retry');
+            if (retryEl) retryEl.addEventListener('click', function() { loadChats(selectedUserId); });
+          }
+        }
+      }
+    }
+  }
+
+  function renderChatsInitial(chats) {
+    const log = document.getElementById('chat-log');
+    if (!log) return;
+    let html = '';
+    if (hasMoreOlder) {
+      html += '<button id="load-earlier">↑ Load earlier messages</button>';
+    }
+    let lastDate = null;
+    for (const c of chats) {
+      const dateStr = toISTDate(c.started_at);
+      if (dateStr !== lastDate) {
+        html += `<div class="date-divider"><span>${dateStr}</span></div>`;
+        lastDate = dateStr;
+      }
+      html += renderTraceBubbles(c);
+    }
+    log.innerHTML = html;
+    log.scrollTop = log.scrollHeight;
+    attachLoadEarlierHandler(log);
+  }
+
+  function attachLoadEarlierHandler(log) {
+    const btn = log.querySelector('#load-earlier');
+    if (btn) btn.addEventListener('click', () => loadEarlierMessages());
+  }
+
+  async function loadEarlierMessages() {
+    if (!selectedUserId || !oldestTimestamp) return;
+    const btn = document.getElementById('load-earlier');
+    if (btn) btn.textContent = 'Loading…';
+    try {
+      const data = await api(`/api/chats/${encodeURIComponent(selectedUserId)}?limit=100&before=${encodeURIComponent(oldestTimestamp)}`);
+      hasMoreOlder = data.hasMore;
+      const chats = data.chats || [];
+      if (chats.length > 0) {
+        oldestTimestamp = chats[0].started_at;
+        prependChats(chats);
+      } else {
+        hasMoreOlder = false;
+        if (btn) btn.remove();
+      }
+    } catch (e) {
+      console.error('Failed to load earlier:', e);
+      if (btn) btn.textContent = '↑ Load earlier messages';
+    }
+  }
+
+  function prependChats(chats) {
+    const log = document.getElementById('chat-log');
+    if (!log) return;
+    const prevScrollHeight = log.scrollHeight;
+    let html = '';
+    let lastDate = null;
+    for (const c of chats) {
+      const dateStr = toISTDate(c.started_at);
+      if (dateStr !== lastDate) {
+        html += `<div class="date-divider"><span>${dateStr}</span></div>`;
+        lastDate = dateStr;
+      }
+      html += renderTraceBubbles(c);
+    }
+    const oldBtn = log.querySelector('#load-earlier');
+    if (oldBtn) oldBtn.remove();
+    const firstDateDiv = log.querySelector('.date-divider');
+    if (firstDateDiv && lastDate && firstDateDiv.textContent.includes(lastDate)) {
+      firstDateDiv.remove();
+    }
+    let prependHtml = '';
+    if (hasMoreOlder) {
+      prependHtml += '<button id="load-earlier">↑ Load earlier messages</button>';
+    }
+    prependHtml += html;
+    log.insertAdjacentHTML('afterbegin', prependHtml);
+    const newScrollHeight = log.scrollHeight;
+    log.scrollTop += (newScrollHeight - prevScrollHeight);
+    attachLoadEarlierHandler(log);
+  }
+
+  function renderTraceBubbles(c) {
+    const time = toISTTime(c.started_at);
+    const isError = c.status === 'error' || c.status === 'timeout';
+    const isAdmin = c.trigger_type === 'admin_instruction';
+    const adminMarkerHtml = isAdmin ? '<span class="admin-marker"><span class="admin-bolt">⚡</span><span class="admin-text">Admin</span></span>' : '';
+    let html = '<div class="msg-group">';
+
+    // Trigger bubble
+    if (c.trigger_text) {
+      const isSched = c.trigger_type === 'scheduled_task';
+      const isAdminTrigger = c.trigger_type === 'admin_instruction';
+      const bubbleClass = isAdminTrigger ? 'bubble-scheduled' : (isSched ? 'bubble-scheduled' : 'bubble-incoming');
+      const icon = isAdminTrigger ? '⚡' : (isSched ? '⏰' : '↗');
+      const label = isAdminTrigger ? 'ADMIN INSTRUCTION' : (isSched ? 'SCHEDULED' : 'USER');
+      html += `<div class="chat-bubble ${bubbleClass}">
+        <div class="bubble-header">
+          <span class="bubble-icon">${icon}</span>
+          <span class="bubble-sender">${label}</span>
+          <span class="bubble-ts">${time} IST</span>
+        </div>
+        <div class="bubble-text">${esc(c.trigger_text)}</div>
+      </div>`;
+    }
+
+    // Response bubble
+    if (isError) {
+      const respTime = toISTTime(c.ended_at || c.started_at);
+      const toolStr = c.tool_call_count > 0
+        ? `${c.tool_call_count} tools${c.tool_error_count > 0 ? ' (' + c.tool_error_count + ' err)' : ''}`
+        : '';
+      html += `<div class="chat-bubble bubble-failure">
+        <div class="bubble-header">
+          <span class="bubble-icon">✕</span>
+          <span class="bubble-sender">${c.status.toUpperCase()}</span>
+          <span class="bubble-ts">${respTime} IST</span>
+          <span class="bubble-meta-right">
+            ${c.duration_ms != null ? '<span class="meta-duration">' + fmtDuration(c.duration_ms) + '</span>' : ''}
+            ${toolStr ? '<span class="meta-tools-err">' + toolStr + '</span>' : ''}
+            <span class="meta-status-err">✕</span>
+          </span>
+        </div>
+        <div class="bubble-text error-text">${esc(c.error || 'Unknown error')}</div>
+        <div class="error-detail-box">
+          <div class="ed-row"><span class="ed-key">Tokens</span><span class="ed-val">${(() => { const bubbleEstIn = c.trigger_text ? Math.round(((c.trigger_text.split(/\s+/).length) * 1.3) * 5) : 0; const bubbleEstOut = c.final_output ? Math.round((c.final_output.split(/\s+/).length) * 1.3) : 0; return '~' + fmtTokens(bubbleEstIn) + ' in / ~' + fmtTokens(bubbleEstOut) + ' out (est.)'; })()}</span></div>
+          <div class="ed-row"><span class="ed-key">Trace</span><span class="ed-val trace-link">${esc(c.trace_id)}</span></div>
+        </div>
+      </div>`;
+    } else if (c.final_output) {
+      const respTime = toISTTime(c.ended_at || c.started_at);
+      const toolStr = c.tool_call_count > 0 ? c.tool_call_count + ' tools' : '';
+      const errStr = c.tool_error_count > 0 ? ` <span class="meta-tools-err">(${c.tool_error_count} err)</span>` : '';
+      html += `<div class="chat-bubble bubble-outgoing">
+        <div class="bubble-header">
+          <span class="bubble-icon">↙</span>
+          <span class="bubble-sender">SYNTH</span>${adminMarkerHtml}
+          <span class="bubble-ts">${respTime} IST</span>
+          <span class="bubble-meta-right">
+            ${c.duration_ms != null ? '<span class="meta-duration">' + fmtDuration(c.duration_ms) + '</span>' : ''}
+            ${toolStr ? '<span class="meta-tools">' + toolStr + errStr + '</span>' : ''}
+            <span class="meta-status-ok">✓</span>
+          </span>
+        </div>
+        <div class="bubble-text">${esc(c.final_output)}</div>
+      </div>`;
+    } else if (c.status === 'success') {
+      const respTime = toISTTime(c.ended_at || c.started_at);
+      html += `<div class="chat-bubble bubble-internal">
+        <div class="bubble-header">
+          <span class="bubble-icon">↙</span>
+          <span class="bubble-sender">SYNTH</span>
+          <span class="bubble-ts">${respTime} IST</span>
+          <span class="bubble-meta-right">
+            ${c.duration_ms != null ? '<span class="meta-duration">' + fmtDuration(c.duration_ms) + '</span>' : ''}
+            <span class="meta-status-ok">✓</span>
+          </span>
+        </div>
+        <div class="bubble-text muted-text">(internal — no visible response)</div>
+      </div>`;
+    }
+
+    html += '</div>';
+    return html;
+  }
+
+  // ── Auto-refresh chats ──
+  async function refreshChats() {
+    if (!selectedUserId || !newestTimestamp) return;
+    try {
+      const data = await api(`/api/chats/${encodeURIComponent(selectedUserId)}?limit=100&after=${encodeURIComponent(newestTimestamp)}`);
+      const chats = data.chats || [];
+      if (chats.length === 0) return;
+      const log = document.getElementById('chat-log');
+      if (!log) return;
+      const isNearBottom = (log.scrollHeight - log.scrollTop - log.clientHeight) < 100;
+      let html = '';
+      const lastDateSeps = log.querySelectorAll('.date-divider');
+      let lastDate = null;
+      if (lastDateSeps.length > 0) {
+        lastDate = lastDateSeps[lastDateSeps.length - 1].textContent.trim();
+      }
+      for (const c of chats) {
+        const dateStr = toISTDate(c.started_at);
+        if (dateStr !== lastDate) {
+          html += `<div class="date-divider"><span>${dateStr}</span></div>`;
+          lastDate = dateStr;
+        }
+        html += renderTraceBubbles(c);
+      }
+      log.insertAdjacentHTML('beforeend', html);
+      newestTimestamp = chats[chats.length - 1].started_at;
+      if (isNearBottom) log.scrollTop = log.scrollHeight;
+    } catch (e) { /* ignore */ }
+  }
+
+  // ── Search ──
+  document.getElementById('search-input').addEventListener('input', (e) => {
+    searchFilter = e.target.value;
+    renderUserList();
+  });
+
+  // ── Keyboard shortcut ──
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      e.preventDefault();
+      document.getElementById('search-input').focus();
+    }
+  });
+
+  // ══════════════════════════════════════════════════
+  //  AUTH
+  // ══════════════════════════════════════════════════
+  async function checkAuth() {
+    try {
+      const r = await fetch('/auth/session');
+      if (!r.ok) throw new Error('not ok');
+      const data = await r.json();
+      if (data.authenticated) {
+        showApp();
+      } else {
+        showLogin();
+      }
+    } catch (e) {
+      showLogin();
+    }
+  }
+
+  function showLogin() {
+    document.getElementById('login-page').classList.add('visible');
+    document.getElementById('app').style.display = 'none';
+  }
+
+  function showApp() {
+    document.getElementById('login-page').classList.remove('visible');
+    document.getElementById('app').style.display = 'flex';
+    startPolling();
+    // Restore last selected user on page load
+    try {
+      const lastUser = localStorage.getItem('synth_selected_user');
+      if (lastUser && !selectedUserId) {
+        // Wait for user list to load, then re-select
+        setTimeout(() => selectUser(lastUser), 500);
+      }
+    } catch {}
+  }
+
+  document.getElementById('login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const emailEl = document.getElementById('login-email');
+    const passEl = document.getElementById('login-password');
+    const errEl = document.getElementById('login-error');
+    const btn = document.getElementById('login-submit');
+
+    errEl.classList.remove('visible');
+    btn.disabled = true;
+    btn.textContent = 'Signing in…';
+
+    try {
+      const r = await fetch('/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: emailEl.value, password: passEl.value })
+      });
+      const data = await r.json();
+      if (r.ok && data.ok) {
+        showApp();
+      } else {
+        errEl.textContent = data.error || 'Invalid credentials';
+        errEl.classList.add('visible');
+      }
+    } catch (err) {
+      errEl.textContent = 'Connection failed';
+      errEl.classList.add('visible');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Sign In';
+    }
+  });
+
+  // ══════════════════════════════════════════════════
+  //  COMPOSER STATE MACHINE
+  // ══════════════════════════════════════════════════
+  let composerState = 'idle'; // idle | executing | review | error | sent
+  let composerMode = 'quick'; // quick | deep_dive
+  let currentInstructionId = null;
+  let currentInstructionText = '';
+  let currentResult = '';
+  let currentError = '';
+  let execStartTime = null;
+  let execPollTimer = null;
+  let execElapsedTimer = null;
+  let reviewEditing = false;
+
+  // Persist active instruction per user so refresh/switch restores state
+  function saveComposerState() {
+    if (!selectedUserId || !currentInstructionId) return;
+    try {
+      localStorage.setItem('synth_instr_' + selectedUserId, JSON.stringify({
+        instructionId: currentInstructionId,
+        instruction: currentInstructionText,
+        state: composerState,
+        result: currentResult,
+        error: currentError,
+        startTime: execStartTime,
+      }));
+    } catch { /* ignore */ }
+  }
+
+  function clearComposerState(userId) {
+    try { localStorage.removeItem('synth_instr_' + (userId || selectedUserId)); } catch {}
+  }
+
+  async function restoreComposerForUser(userId) {
+    // Reset state first
+    clearTimers();
+    composerState = 'idle';
+    currentInstructionId = null;
+    currentInstructionText = '';
+    currentResult = '';
+    currentError = '';
+    execStartTime = null;
+
+    // Check localStorage for saved state
+    try {
+      const saved = JSON.parse(localStorage.getItem('synth_instr_' + userId) || 'null');
+      if (saved && saved.instructionId) {
+        // Verify the instruction still exists and get its current status
+        const r = await fetch('/api/instruction/' + encodeURIComponent(saved.instructionId));
+        if (r.ok) {
+          const data = await r.json();
+          if (data.status === 'executing') {
+            composerState = 'executing';
+            currentInstructionId = saved.instructionId;
+            currentInstructionText = saved.instruction || data.instruction;
+            execStartTime = saved.startTime || Date.now();
+            renderComposer();
+            startPollingInstruction(saved.instructionId);
+            return;
+          } else if (data.status === 'pending_review') {
+            composerState = 'review';
+            currentInstructionId = saved.instructionId;
+            currentInstructionText = saved.instruction || data.instruction;
+            currentResult = data.result || '';
+            renderComposer();
+            return;
+          } else {
+            // Instruction is done/cancelled — clear saved state
+            clearComposerState(userId);
+          }
+        } else {
+          clearComposerState(userId);
+        }
+      }
+    } catch { /* ignore */ }
+
+    renderComposer();
+  }
+
+  function resetComposer() {
+    clearTimers();
+    composerState = 'idle';
+    currentInstructionId = null;
+    currentInstructionText = '';
+    currentResult = '';
+    currentError = '';
+    accumulatedTools = [];
+    execToolCount = 0;
+    execLastEvent = '';
+    toolLogUserScrolled = false;
+    clearComposerState();
+    renderComposer();
+  }
+
+  let executingMode = 'quick'; // quick | deep_dive — tracks UI mode during execution
+  let accumulatedTools = [];
+  let execToolCount = 0;
+  let execLastEvent = '';
+  let toolLogUserScrolled = false;
+
+  function renderComposer() {
+    const el = document.getElementById('composer');
+    if (!el) return;
+
+    if (composerState === 'idle') {
+      const selectedUser = users.find(u => u.id === selectedUserId);
+      const isSuspended = selectedUser?.suspendedAt;
+      if (isSuspended && composerMode !== 'direct') {
+        composerMode = 'direct';
+      } else if (!isSuspended && composerMode === 'direct') {
+        composerMode = 'quick';
+      }
+
+      const placeholder = composerMode === 'direct'
+        ? 'Message will be sent directly to user (no AI)\u2026'
+        : 'Instruct Synth for this user\u2026';
+
+      el.className = '';
+      el.innerHTML = `
+        <div class="composer-idle">
+          <textarea id="composer-input" rows="1" placeholder="${placeholder}"></textarea>
+          <select class="composer-mode-select" id="composer-mode">
+            <option value="quick"${composerMode === 'quick' ? ' selected' : ''}>Quick</option>
+            <option value="deep_dive"${composerMode === 'deep_dive' ? ' selected' : ''}>Deep Dive</option>
+            <option value="direct"${composerMode === 'direct' ? ' selected' : ''}>Direct</option>
+          </select>
+          <button class="composer-send-btn" id="composer-send" disabled>\u25B6</button>
+        </div>
+      `;
+      const textarea = el.querySelector('#composer-input');
+      const sendBtn = el.querySelector('#composer-send');
+      const modeSelect = el.querySelector('#composer-mode');
+      textarea.addEventListener('input', function() {
+        this.style.height = 'auto';
+        this.style.height = Math.min(this.scrollHeight, 140) + 'px';
+        sendBtn.disabled = !this.value.trim();
+      });
+      textarea.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' && !e.shiftKey && this.value.trim()) {
+          e.preventDefault();
+          submitInstruction(this.value.trim(), composerMode);
+        }
+      });
+      sendBtn.addEventListener('click', function() {
+        if (textarea.value.trim()) submitInstruction(textarea.value.trim(), composerMode);
+      });
+      modeSelect.addEventListener('change', function() {
+        composerMode = this.value;
+      });
+
+      if (isSuspended) {
+        const modeSelectEl = el.querySelector('#composer-mode');
+        if (modeSelectEl) {
+          Array.from(modeSelectEl.options).forEach(opt => {
+            if (opt.value !== 'direct') opt.disabled = true;
+          });
+        }
+        const note = document.createElement('div');
+        note.style.cssText = 'font-size:11px;color:var(--amber);padding:4px 8px;';
+        note.textContent = 'User is suspended \u2014 only direct messages available';
+        el.querySelector('.composer-idle').appendChild(note);
+      }
+
+    } else if (composerState === 'executing') {
+      el.className = '';
+      // Initialize executing mode from composerMode if starting fresh
+      if (!accumulatedTools.length && !execLastEvent) {
+        executingMode = composerMode === 'deep_dive' ? 'deep_dive' : 'quick';
+      }
+      const elapsed = execStartTime ? Math.floor((Date.now() - execStartTime) / 1000) : 0;
+
+      if (executingMode === 'quick') {
+        el.innerHTML = `
+          <div class="exec-container">
+            <div class="exec-instruction">
+              <div class="exec-label">ADMIN INSTRUCTION</div>
+              <div class="exec-text">${esc(currentInstructionText)}</div>
+            </div>
+            <div class="exec-status-bar">
+              <div class="exec-spinner"></div>
+              <span class="exec-step" id="exec-step">${esc(execLastEvent) || 'Executing\u2026'}</span>
+              <span class="exec-elapsed" id="exec-elapsed">${elapsed}s</span>
+            </div>
+            <div class="exec-footer">
+              <span class="exec-summary" id="exec-expand">${execToolCount} tool${execToolCount !== 1 ? 's' : ''} \u00B7 Click to expand</span>
+              <button class="exec-cancel-btn" id="exec-cancel">Cancel</button>
+            </div>
+          </div>
+        `;
+        el.querySelector('#exec-expand').addEventListener('click', function() {
+          executingMode = 'deep_dive';
+          renderComposer();
+        });
+      } else {
+        // Deep Dive mode
+        let toolCardsHtml = '';
+        for (const t of accumulatedTools) {
+          const statusIcon = t.status === 'active' ? '\u25CF' : (t.status === 'error' ? '\u2717' : '\u2713');
+          const statusClass = t.status === 'active' ? ' active' : '';
+          const dur = t.duration != null ? fmtDuration(t.duration) : '';
+          const inputSnip = t.input ? ('\u203A ' + esc(String(t.input).slice(0, 120))) : '';
+          const outputSnip = t.output ? ('\u2190 ' + esc(String(t.output).slice(0, 120))) : '';
+          toolCardsHtml += `<div class="tool-card${statusClass}">
+            <div class="tool-header">
+              <span class="tool-name">${esc(t.name || 'tool')}</span>
+              <span class="tool-status">${statusIcon}</span>
+              <span class="tool-duration">${dur}</span>
+            </div>
+            <div class="tool-body">
+              ${inputSnip ? '<div class="tool-input">' + inputSnip + '</div>' : ''}
+              ${outputSnip ? '<div class="tool-output">' + outputSnip + '</div>' : ''}
+            </div>
+          </div>`;
+        }
+        el.innerHTML = `
+          <div class="exec-container">
+            <div class="exec-instruction">
+              <div class="exec-label">ADMIN INSTRUCTION</div>
+              <div class="exec-text">${esc(currentInstructionText)}</div>
+            </div>
+            <div class="exec-tool-log" id="exec-tool-log">${toolCardsHtml}</div>
+            <div class="exec-footer">
+              <span class="exec-elapsed" id="exec-elapsed">${elapsed}s</span>
+              <button class="exec-cancel-btn" id="exec-cancel">Cancel</button>
+            </div>
+          </div>
+        `;
+        // Auto-scroll tool log if user hasn't scrolled up
+        const logEl = el.querySelector('#exec-tool-log');
+        if (logEl) {
+          toolLogUserScrolled = false;
+          logEl.addEventListener('scroll', function() {
+            const atBottom = (this.scrollHeight - this.scrollTop - this.clientHeight) < 30;
+            toolLogUserScrolled = !atBottom;
+          });
+          logEl.scrollTop = logEl.scrollHeight;
+        }
+      }
+      el.querySelector('#exec-cancel').addEventListener('click', function() {
+        if (currentInstructionId) cancelInstruction(currentInstructionId);
+      });
+
+    } else if (composerState === 'review') {
+      el.className = 'review-state';
+      const elapsed = execStartTime ? Math.floor((Date.now() - execStartTime) / 1000) : 0;
+      const durationStr = elapsed > 0 ? elapsed + 's' : '';
+      const toolCountStr = execToolCount > 0 ? (execToolCount + ' tool' + (execToolCount !== 1 ? 's' : '')) : '';
+      const metaParts = [durationStr, toolCountStr].filter(Boolean).join(' \u00B7 ');
+      el.innerHTML = `
+        <div class="review-container">
+          <div class="review-header">
+            <span class="review-label">SYNTH DRAFT \u2014 Review before sending</span>
+            <span class="review-meta">${esc(metaParts)}</span>
+          </div>
+          <textarea class="review-textarea" id="review-draft" placeholder="Edit the message before sending..."></textarea>
+          <div class="review-actions">
+            <button class="review-btn btn-send" id="review-send">Send to Telegram</button>
+            <button class="review-btn btn-retry" id="review-retry">Re-instruct</button>
+            <button class="review-btn btn-discard" id="review-discard">Discard</button>
+          </div>
+        </div>
+      `;
+      const textarea = el.querySelector('#review-draft');
+      textarea.value = currentResult;
+      textarea.focus();
+      el.querySelector('#review-send').addEventListener('click', function() {
+        var edited = textarea.value;
+        var editedResult = (edited !== currentResult) ? edited : null;
+        approveInstruction(currentInstructionId, editedResult);
+      });
+      el.querySelector('#review-retry').addEventListener('click', function() {
+        var savedText = currentInstructionText;
+        rejectInstruction(currentInstructionId);
+        setTimeout(function() {
+          var input = document.querySelector('#composer-input');
+          if (input) {
+            input.value = savedText;
+            input.style.height = 'auto';
+            input.style.height = Math.min(input.scrollHeight, 140) + 'px';
+            input.focus();
+            var sendBtn = document.querySelector('#composer-send');
+            if (sendBtn) sendBtn.disabled = false;
+          }
+        }, 100);
+      });
+      el.querySelector('#review-discard').addEventListener('click', function() {
+        rejectInstruction(currentInstructionId);
+      });
+
+    } else if (composerState === 'sent') {
+      el.className = 'sent-state';
+      el.innerHTML = `
+        <div class="composer-sent">
+          <span class="sent-check">\u2713</span> Message sent to user\u2019s Telegram
+          <div class="sent-actions">
+            <button class="review-btn btn-discard" id="sent-delete">Delete from Telegram</button>
+            <button class="review-btn btn-retry" id="sent-done">Done</button>
+          </div>
+        </div>
+      `;
+      el.querySelector('#sent-delete').addEventListener('click', function() {
+        if (confirm('Delete the sent message from the user\u0027s Telegram chat?')) {
+          deleteMessage(lastSentInstructionId);
+        }
+      });
+      el.querySelector('#sent-done').addEventListener('click', function() {
+        lastSentInstructionId = null;
+        resetComposer();
+      });
+
+    } else if (composerState === 'error') {
+      el.className = 'error-state';
+      el.innerHTML = `
+        <div class="composer-error">
+          <div class="error-box">
+            <div class="error-label">Execution Failed</div>
+            <div class="error-msg">${esc(currentError)}</div>
+          </div>
+          <button class="error-dismiss-btn" id="error-dismiss">Dismiss</button>
+        </div>
+      `;
+      el.querySelector('#error-dismiss').addEventListener('click', function() {
+        resetComposer();
+      });
+    }
+  }
+
+  async function submitInstruction(text, mode) {
+    if (mode === 'direct') {
+      try {
+        const r = await fetch('/api/direct-message', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId: selectedUserId, message: text })
+        });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.error || 'Failed to send');
+        composerState = 'sent';
+        currentInstructionText = text;
+        renderComposer();
+        if (selectedUserId) loadChats(selectedUserId);
+      } catch (err) {
+        composerState = 'error';
+        currentInstructionText = text;
+        renderComposer();
+      }
+      return;
+    }
+
+    currentInstructionText = text;
+    composerState = 'executing';
+    execStartTime = Date.now();
+    renderComposer();
+
+    try {
+      const r = await fetch('/api/instruct', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: selectedUserId, instruction: text, mode: mode })
+      });
+      if (!r.ok) {
+        const data = await r.json().catch(() => ({}));
+        throw new Error(data.error || 'Failed to submit instruction');
+      }
+      const data = await r.json();
+      currentInstructionId = data.instructionId;
+      saveComposerState();
+      startPollingInstruction(data.instructionId);
+    } catch (err) {
+      composerState = 'error';
+      currentError = err.message;
+      clearTimers();
+      renderComposer();
+    }
+  }
+
+  function startPollingInstruction(id) {
+    // Elapsed timer
+    execElapsedTimer = setInterval(() => {
+      const el = document.getElementById('exec-elapsed');
+      if (el && execStartTime) {
+        const secs = Math.floor((Date.now() - execStartTime) / 1000);
+        el.textContent = secs + 's';
+      }
+    }, 1000);
+
+    // Poll instruction status
+    execPollTimer = setInterval(() => pollInstruction(id), 2000);
+    pollInstruction(id);
+  }
+
+  async function pollInstruction(id) {
+    try {
+      const r = await fetch('/api/instruction/' + encodeURIComponent(id));
+      if (!r.ok) return;
+      const data = await r.json();
+
+      // Update progress data
+      if (data.progress) {
+        const events = data.progress.events || [];
+        const tools = Array.isArray(data.progress.toolCalls) ? data.progress.toolCalls : [];
+
+        // Update latest event message
+        if (events.length > 0) {
+          const last = events[events.length - 1];
+          execLastEvent = (typeof last === 'string') ? last : (last && last.message ? last.message : '');
+        }
+
+        // Store accumulated tools
+        accumulatedTools = tools;
+        execToolCount = tools.length;
+
+        if (executingMode === 'quick') {
+          // Quick mode: update step text and expand link
+          var stepEl = document.getElementById('exec-step');
+          if (stepEl) stepEl.textContent = execLastEvent || 'Executing\u2026';
+          var expandEl = document.getElementById('exec-expand');
+          if (expandEl) expandEl.textContent = execToolCount + ' tool' + (execToolCount !== 1 ? 's' : '') + ' \u00B7 Click to expand';
+        } else {
+          // Deep Dive mode: render tool cards into log
+          var logEl = document.getElementById('exec-tool-log');
+          if (logEl) {
+            var html = '';
+            for (var i = 0; i < tools.length; i++) {
+              var t = tools[i];
+              var statusIcon = t.status === 'active' ? '\u25CF' : (t.status === 'error' ? '\u2717' : '\u2713');
+              var statusClass = t.status === 'active' ? ' active' : '';
+              var dur = t.duration != null ? fmtDuration(t.duration) : '';
+              var inputSnip = t.input ? ('\u203A ' + esc(String(t.input).slice(0, 120))) : '';
+              var outputSnip = t.output ? ('\u2190 ' + esc(String(t.output).slice(0, 120))) : '';
+              html += '<div class="tool-card' + statusClass + '">' +
+                '<div class="tool-header">' +
+                  '<span class="tool-name">' + esc(t.name || 'tool') + '</span>' +
+                  '<span class="tool-status">' + statusIcon + '</span>' +
+                  '<span class="tool-duration">' + dur + '</span>' +
+                '</div>' +
+                '<div class="tool-body">' +
+                  (inputSnip ? '<div class="tool-input">' + inputSnip + '</div>' : '') +
+                  (outputSnip ? '<div class="tool-output">' + outputSnip + '</div>' : '') +
+                '</div>' +
+              '</div>';
+            }
+            logEl.innerHTML = html;
+            // Auto-scroll only if user hasn't scrolled up
+            if (!toolLogUserScrolled) {
+              logEl.scrollTop = logEl.scrollHeight;
+            }
+          }
+        }
+      }
+
+      if (data.status === 'pending_review') {
+        clearTimers();
+        composerState = 'review';
+        currentResult = data.result || '';
+        reviewEditing = false;
+        saveComposerState();
+        renderComposer();
+      } else if (data.status === 'error' || data.status === 'failed') {
+        clearTimers();
+        composerState = 'error';
+        currentError = data.errorMessage || data.error || 'Execution failed';
+        renderComposer();
+      } else if (data.status === 'approved' || data.status === 'rejected') {
+        resetComposer();
+      }
+    } catch (e) { /* ignore poll errors */ }
+  }
+
+  function clearTimers() {
+    if (execPollTimer) { clearInterval(execPollTimer); execPollTimer = null; }
+    if (execElapsedTimer) { clearInterval(execElapsedTimer); execElapsedTimer = null; }
+  }
+
+  let lastSentInstructionId = null;
+
+  async function approveInstruction(id, editedResult) {
+    try {
+      const r = await fetch('/api/approve', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ instructionId: id, action: 'approve', editedResult: editedResult })
+      });
+      if (!r.ok) {
+        const data = await r.json().catch(() => ({}));
+        throw new Error(data.error || 'Failed to approve');
+      }
+      lastSentInstructionId = id;
+    } catch (err) {
+      console.error('Approve failed:', err);
+    }
+    composerState = 'sent';
+    clearComposerState();
+    renderComposer();
+    // Refresh chats to show the new message
+    if (selectedUserId) loadChats(selectedUserId);
+  }
+
+  async function cancelInstruction(id) {
+    try {
+      const r = await fetch('/api/cancel-instruction', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ instructionId: id })
+      });
+      if (!r.ok) {
+        const data = await r.json().catch(() => ({}));
+        console.error('Cancel failed:', data.error);
+      }
+    } catch (err) {
+      console.error('Cancel failed:', err);
+    }
+    resetComposer();
+  }
+
+  async function deleteMessage(id) {
+    try {
+      const r = await fetch('/api/delete-message', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ instructionId: id })
+      });
+      if (!r.ok) {
+        const data = await r.json().catch(() => ({}));
+        alert('Delete failed: ' + (data.error || 'Unknown error'));
+        return;
+      }
+    } catch (err) {
+      alert('Delete failed: ' + err.message);
+      return;
+    }
+    lastSentInstructionId = null;
+    resetComposer();
+    if (selectedUserId) loadChats(selectedUserId);
+  }
+
+  async function rejectInstruction(id) {
+    try {
+      await fetch('/api/approve', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ instructionId: id, action: 'reject' })
+      });
+    } catch (err) {
+      console.error('Reject failed:', err);
+    }
+    resetComposer();
+  }
+
+  // ── Polling Init ──
+  let pollStarted = false;
+  function startPolling() {
+    if (pollStarted) return;
+    pollStarted = true;
+    refreshStats();
+    refreshUsers();
+    setInterval(refreshStats, 10000);
+    setInterval(refreshUsers, 10000);
+    setInterval(refreshChats, 5000);
+  }
+
+  // ── Init: check auth first ──
+  checkAuth();
+})();
+</script>
+</body>
+</html>
+</content>
+</invoke>

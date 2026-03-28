@@ -1,0 +1,64 @@
+.tg-chat-header {
+  background: var(--bg-window);
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.tg-chat-header__main {
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+}
+
+.tg-chat-header__avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.tg-chat-header__info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.tg-chat-header__name {
+  font-size: var(--font-header);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.tg-chat-header__status {
+  font-size: var(--font-meta);
+  color: var(--text-green);
+}
+
+.tg-chat-header__icons {
+  display: flex;
+  gap: 16px;
+  color: var(--text-secondary);
+  align-items: center;
+}
+
+.tg-chat-header__showcase-btn {
+  padding: 4px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+  white-space: nowrap;
+}
+
+.tg-chat-header__showcase-btn:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: rgba(106, 178, 242, 0.08);
+}

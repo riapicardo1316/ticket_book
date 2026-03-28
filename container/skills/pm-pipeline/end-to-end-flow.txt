@@ -1,0 +1,344 @@
+End-to-End Flow: User Request → Working Dashboard
+=====================================================
+
+
+OVERVIEW
+---------
+This is the complete journey from a user sending "build me a sales dashboard"
+on WhatsApp to seeing a working dashboard preview. It involves two pipelines
+(pm-pipeline and builder), two containers (agent and builder), and an IPC
+bridge between them.
+
+The pm-pipeline (Steps 1-9) produces the spec. Step 10 (Build & Preview)
+bridges the gap by calling sandbox MCP tools to spin up the builder
+container, build the dashboard, and send a preview screenshot to the user.
+The builder-SKILL.md tells the builder HOW to translate the spec into code.
+
+NOTE: The sandbox infrastructure (feat/builder-sandbox branch) still needs
+to be merged for Step 10 to work end-to-end.
+
+
+THE COMPLETE FLOW
+==================
+
+
+STEP 1-2: USER REQUEST → NANOCLAW HOST
+----------------------------------------
+
+  User sends "build me a sales dashboard" on WhatsApp
+    │
+    ▼
+  NanoClaw host receives message via Baileys (WhatsApp library)
+    │
+    ▼
+  Host routes message to the agent container (nanoclaw-agent)
+  The container has Claude Agent SDK + all skills mounted
+
+
+STEPS 1-9: PM-PIPELINE (AGENT CONTAINER)
+------------------------------------------
+
+  Claude sees the prompt, recognizes it matches pm-pipeline skill
+  description ("build", "dashboard"), and activates the skill.
+
+  The pm-pipeline runs 9 steps sequentially:
+
+  ┌──────────────────────────────────────────────────────────────┐
+  │                                                              │
+  │  Step 1: CLARIFY                                             │
+  │  ─────────────────                                           │
+  │  Agent asks 2-3 questions about data, audience, industry.    │
+  │  Writes: clarification.md                                    │
+  │  CHECKPOINT: user replies APPROVE / REVISE / CANCEL          │
+  │  (User must approve before proceeding)                       │
+  │                                                              │
+  │  Step 2: DASHBOARD PRD                                       │
+  │  ────────────────────                                        │
+  │  Reads clarification.md.                                     │
+  │  Writes: prd.md (metrics, views, filters, target viewers)    │
+  │  CHECKPOINT: user replies APPROVE / REVISE / CANCEL          │
+  │  (User must approve before proceeding)                       │
+  │                                                              │
+  │  ══════════════════════════════════════════════════════       │
+  │  User sits back. Steps 3-9 run AUTOMATICALLY.                │
+  │  No more user input needed.                                  │
+  │  ══════════════════════════════════════════════════════       │
+  │                                                              │
+  │  Step 3: DESIGN SYSTEM                                       │
+  │  ─────────────────────                                       │
+  │  Reads prd.md + industry from clarification.                 │
+  │  Writes: design-system.md                                    │
+  │  (Colors light+dark, typography, spacing, shadows, chart     │
+  │   styles, premium effects, animations, responsive behavior)  │
+  │                                                              │
+  │  Step 4: DASHBOARD LAYOUT                                    │
+  │  ────────────────────────                                    │
+  │  Reads prd.md + design-system.md.                            │
+  │  Writes: dashboard-layout.md                                 │
+  │  (Shell, pages with bento grids, widget placement,           │
+  │   navigation, routing table)                                 │
+  │                                                              │
+  │  Step 5: COMPONENT DESIGN                                    │
+  │  ────────────────────────                                    │
+  │  Reads prd + design-system + layout.                         │
+  │  Writes: component-design.md                                 │
+  │  (Every widget with exact visual specs, 3 states             │
+  │   loading/empty/error, props, variants)                      │
+  │                                                              │
+  │  Step 6: DATA LAYER                                          │
+  │  ──────────────────                                          │
+  │  Reads prd + layout + component-design.                      │
+  │  Writes: data-layer.md                                       │
+  │  (API endpoints, DB schema, seed data, caching)              │
+  │                                                              │
+  │  Step 7: AUTH DESIGN (conditional)                           │
+  │  ─────────────────────────────────                           │
+  │  Only if prd.md says auth is required.                       │
+  │  Writes: auth-design.md (or status set to "skipped")         │
+  │                                                              │
+  │  Step 8: INTEGRATIONS (conditional)                          │
+  │  ──────────────────────────────────                          │
+  │  Only if prd.md has external data sources.                   │
+  │  Writes: integrations-design.md (or status set to "skipped") │
+  │                                                              │
+  │  Step 9: COMPILE                                             │
+  │  ──────────────                                              │
+  │  Reads ALL markdown files from designs/{slug}/.              │
+  │  Cross-validates:                                            │
+  │    metrics ↔ endpoints ↔ components ↔ pages                  │
+  │  Writes: technical-spec.md                                   │
+  │    (Everything merged into one self-contained file)          │
+  │                                                              │
+  │  CHECKPOINT: "Want me to build it?" → BUILD / SKIP           │
+  │  On SKIP: pipeline completes with spec only. Done.           │
+  │  On BUILD: proceed to Step 10.                               │
+  │                                                              │
+  └──────────────────────────────────────────────────────────────┘
+
+  Files now in /workspace/group/designs/{slug}/:
+
+    state.json                ← progress tracker (JSON)
+    clarification.md          ← step 1
+    prd.md                    ← step 2
+    design-system.md          ← step 3
+    dashboard-layout.md       ← step 4
+    component-design.md       ← step 5
+    data-layer.md             ← step 6
+    auth-design.md            ← step 7 (or skipped)
+    integrations-design.md    ← step 8 (or skipped)
+    technical-spec.md         ← step 9 (FINAL — has everything)
+
+
+THE GAP (RESOLVED)
+====================
+
+The gap between pm-pipeline and builder has been bridged by Step 10
+(Build & Preview) added to pm-pipeline SKILL.md. The three problems
+that existed are now solved:
+
+  ┌─────────────────────────┐              ┌─────────────────────────┐
+  │ PM-PIPELINE             │              │ BUILDER                 │
+  │ (agent container)       │              │ (builder container)     │
+  │                         │              │                         │
+  │ ✅ Produces             │  Step 10    │ ✅ Has the skills       │
+  │    technical-spec.md    │  bridges    │    (builder-SKILL.md)   │
+  │                         │  via IPC    │                         │
+  │ ✅ Has 4 MCP tools      │─────────────│ ✅ Has Next.js template │
+  │                         │  spec sent  │                         │
+  │ ✅ Step 10 calls the    │  as prompt  │ ✅ Has Claude Code      │
+  │    MCP tools after      │  content    │                         │
+  │    compile + user says  │              │ ✅ Receives spec via    │
+  │    BUILD                │              │    build_project()      │
+  └─────────────────────────┘              └─────────────────────────┘
+
+  Problem 1: Nobody triggers the build → SOLVED
+  Step 10 calls create_project() → build_project() → preview_project()
+  after the user says BUILD at the compile checkpoint.
+
+  Problem 2: Different filesystems → SOLVED
+  The agent reads technical-spec.md content and passes it as the prompt
+  parameter to build_project(). The spec crosses the container boundary
+  via IPC — the builder never needs to see the agent's files.
+
+  Problem 3: Builder doesn't know the format → SOLVED
+  builder-SKILL.md is loaded automatically by Claude Code in the builder
+  container. It contains 7 build phases, spec-to-code translation tables,
+  and a reviewer subagent checklist.
+
+
+STEP 10: BUILD & PREVIEW
+=========================
+
+After the user says BUILD at the compile checkpoint:
+
+  Agent reads technical-spec.md content from disk
+    │
+    ▼
+  Agent calls: create_project("sales-dashboard", "Sales dashboard")
+    │
+    │  IPC flow:
+    │  → Agent writes JSON to /workspace/ipc/tasks/
+    │  → Host ipc.ts polls, picks up the file
+    │  → Host calls SandboxManager.createProject()
+    │  → Docker spins up builder container (basethesis-builder:latest)
+    │  → Copies Next.js + Tailwind template into projects/{name}/
+    │  → Copies CLAUDE.md (stack constraints) into the project
+    │  → Runs npm install
+    │  → Allocates host port (range 3001-3020)
+    │  → Response written to /workspace/ipc/tasks/response-{id}.json
+    │  → Agent reads response: { projectName, hostPort, status: 'ready' }
+    │
+    ▼
+  Agent calls: build_project("sales-dashboard",
+    "Build this dashboard from the following spec:\n\n" +
+    {full technical-spec.md content})
+    │
+    │  IPC flow:
+    │  → Same IPC pattern as above
+    │  → Host calls SandboxManager.buildProject()
+    │  → Host runs: claude -p "<prompt>" --session-id builder-{name}
+    │               --max-turns 25
+    │  → Claude Code starts in builder container
+    │
+    ▼
+  ┌──────────────────────────────────────────────────────────────┐
+  │  BUILDER CONTAINER                                           │
+  │                                                              │
+  │  Claude Code sees builder-SKILL.md in skills folder          │
+  │  (loaded automatically — knows HOW to build)                 │
+  │                                                              │
+  │  Claude Code reads spec from the prompt                      │
+  │  (knows WHAT to build)                                       │
+  │                                                              │
+  │  Runs 7-phase builder pipeline:                              │
+  │                                                              │
+  │    Phase 1: Plan                                             │
+  │      Read spec, map sections to files, produce checklist     │
+  │                                                              │
+  │    Phase 2: Config                                           │
+  │      Design System → tailwind.config.ts, globals.css, types  │
+  │      Gate: npm run build ✓                                   │
+  │                                                              │
+  │    Phase 3: Layout                                           │
+  │      Dashboard Layout → layout.tsx, Sidebar, Header, pages   │
+  │      Gate: npm run build ✓                                   │
+  │                                                              │
+  │    Phase 4: Components                                       │
+  │      Component Design → one .tsx per component, 3 states     │
+  │      Gate: npm run build ✓                                   │
+  │                                                              │
+  │    Phase 5: Pages & Data                                     │
+  │      Data Layer seed data → src/data/*.ts (mock data)        │
+  │      Wire mock data into page grids                          │
+  │      Gate: npm run build ✓                                   │
+  │                                                              │
+  │    Phase 6: Polish                                           │
+  │      Premium Effects → animations, dark mode, responsive,    │
+  │      glassmorphism, gradients, shimmer                       │
+  │      Gate: npm run build ✓                                   │
+  │                                                              │
+  │    Phase 7: Review & Verify                                  │
+  │      Reviewer subagent checks code against spec              │
+  │      Fix critical + important issues                         │
+  │      Final npm run build ✓                                   │
+  │                                                              │
+  │  Returns: { success, summary, filesChanged, costUsd }        │
+  │                                                              │
+  └──────────────────────────────────────────────────────────────┘
+    │
+    ▼
+  Agent receives build result
+    │
+    ▼
+  Agent calls: preview_project("sales-dashboard")
+    │
+    │  IPC flow:
+    │  → Host starts dev server (npm run dev) in builder container
+    │  → Puppeteer takes screenshot (1280x800, networkidle0 + 2s)
+    │  → Screenshot saved to projects/{name}/preview.png
+    │  → Agent receives: { screenshotPath }
+    │
+    ▼
+  Agent sends screenshot to user via WhatsApp
+    │
+    ▼
+  ┌──────────────────────────────────────────────────────────────┐
+  │  USER SEES PREVIEW ON WHATSAPP                               │
+  │                                                              │
+  │  "Here's your sales dashboard preview: [screenshot]"         │
+  │                                                              │
+  │  ITERATIVE CYCLE:                                            │
+  │                                                              │
+  │  User: "make the sidebar darker"                             │
+  │    → Agent calls build_project() with change request         │
+  │    → Claude Code has session memory (--session-id)           │
+  │    → Makes targeted changes (doesn't rebuild from scratch)   │
+  │    → Agent calls preview_project() again                     │
+  │    → New screenshot sent to user                             │
+  │                                                              │
+  │  User: "looks perfect"                                       │
+  │    → Dashboard stays running on host port (3001-3020)        │
+  │    → Auto-stops after 30 min idle                            │
+  │    → Can restart with create_project()                       │
+  │    → Project files persist on disk even after stop           │
+  │                                                              │
+  └──────────────────────────────────────────────────────────────┘
+
+
+WHAT EXISTS vs WHAT'S MISSING
+===============================
+
+  ┌────────────────────────────────┬──────────┬──────────────────────────┐
+  │           Component            │  Status  │       Location           │
+  ├────────────────────────────────┼──────────┼──────────────────────────┤
+  │ pm-pipeline skill (Steps 1-10) │ ✅ Built │ container/skills/        │
+  │ (includes Step 10 bridge)      │          │   pm-pipeline/SKILL.md   │
+  ├────────────────────────────────┼──────────┼──────────────────────────┤
+  │ Builder skill (7-phase         │ ✅ Built │ container/skills/        │
+  │ pipeline instructions)         │          │   pm-pipeline/           │
+  │                                │          │   builder-SKILL.md       │
+  │                                │          │ (needs to move to        │
+  │                                │          │  container/builder/      │
+  │                                │          │  skills/ eventually)     │
+  ├────────────────────────────────┼──────────┼──────────────────────────┤
+  │ Sandbox MCP tools              │ ✅ Built │ feat/builder-sandbox     │
+  │ (create, build, preview, stop) │ (branch) │ branch (not merged)      │
+  ├────────────────────────────────┼──────────┼──────────────────────────┤
+  │ SandboxManager                 │ ✅ Built │ feat/builder-sandbox     │
+  │ (Docker container management)  │ (branch) │ src/sandbox-manager.ts   │
+  ├────────────────────────────────┼──────────┼──────────────────────────┤
+  │ Builder container image        │ ✅ Built │ feat/builder-sandbox     │
+  │ (Dockerfile, template)         │ (branch) │ container/builder/       │
+  ├────────────────────────────────┼──────────┼──────────────────────────┤
+  │ IPC bridge (host ↔ agent)      │ ✅ Built │ feat/builder-sandbox     │
+  │                                │ (branch) │ src/ipc.ts               │
+  ├────────────────────────────────┼──────────┼──────────────────────────┤
+  │ Screenshot utility             │ ✅ Built │ feat/builder-sandbox     │
+  │ (Puppeteer)                    │ (branch) │ src/screenshot.ts        │
+  ├────────────────────────────────┼──────────┼──────────────────────────┤
+  │ Merge feat/builder-sandbox     │ ❌ NOT   │ Needs PR merge into      │
+  │ into main/webapp_design        │   DONE   │ vivek/webapp_design      │
+  ├────────────────────────────────┼──────────┼──────────────────────────┤
+  │ Move builder-SKILL.md to       │ ❌ NOT   │ Needs to go to           │
+  │ builder container's skills dir │   DONE   │ container/builder/       │
+  │                                │          │ skills/dashboard-builder/│
+  │                                │          │ SKILL.md                 │
+  └────────────────────────────────┴──────────┴──────────────────────────┘
+
+
+REMAINING WORK
+================
+
+  1. Merge feat/builder-sandbox branch into vivek/webapp_design
+     → Brings in SandboxManager, MCP tools, IPC handlers, builder container
+
+  2. Move builder-SKILL.md to container/builder/skills/dashboard-builder/SKILL.md
+     → So the builder container auto-loads it when Claude Code starts
+
+  3. Test the full end-to-end flow
+     → "build me a sales dashboard" → clarify → PRD → design → compile →
+       build checkpoint → create → build → preview → screenshot on WhatsApp
+
+  Once these are done, the user sends a WhatsApp message and gets a working
+  dashboard preview back. No manual steps. No copy-pasting specs.
+  Fully automated from idea to pixels.

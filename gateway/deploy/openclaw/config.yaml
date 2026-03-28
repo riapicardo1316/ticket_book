@@ -1,0 +1,11 @@
+gateway:
+  port: 18789
+  mode: local
+  bind: loopback
+  auth:
+    mode: password
+
+agents:
+  defaults:
+    model: claude-sonnet-4-5-20250929
+    workspace: /home/ec2-user/.openclaw/workspace

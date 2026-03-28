@@ -1,0 +1,116 @@
+.showcase {
+  width: 100%;
+  min-height: 100vh;
+  background: var(--bg-sidebar);
+  overflow-y: auto;
+  padding: 0 0 80px;
+}
+
+.showcase__topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--bg-window);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 10px 24px;
+}
+
+.showcase__back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.showcase__back-btn:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.showcase__header {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 48px 24px 48px;
+  text-align: center;
+}
+
+.showcase__title {
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 12px;
+}
+
+.showcase__subtitle {
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.showcase__section {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 24px;
+  margin-bottom: 56px;
+}
+
+.showcase__section-header {
+  margin-bottom: 20px;
+}
+
+.showcase__section-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+
+.showcase__section-desc {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.showcase__chat-container {
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+  background: var(--bg-chat);
+}
+
+.showcase__chat-window {
+  padding: 16px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Override enter animation — show everything statically */
+.showcase .tg-msg--enter {
+  animation: none;
+  opacity: 1;
+  transform: none;
+}
+
+.showcase .tg-msg__stat-card {
+  animation: none;
+  opacity: 1;
+}
+
+.showcase__footer {
+  max-width: 720px;
+  margin: 48px auto 0;
+  padding: 24px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-secondary);
+  border-top: 1px solid var(--border-subtle);
+}

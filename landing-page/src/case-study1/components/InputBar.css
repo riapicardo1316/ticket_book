@@ -1,0 +1,30 @@
+.tg-input-bar {
+  height: 52px;
+  background: var(--bg-input);
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.tg-input-bar__icon {
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  cursor: default;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+}
+
+.tg-input-bar__input {
+  flex: 1;
+  font-size: var(--font-chat);
+  color: var(--text-secondary);
+  opacity: 0.5;
+  padding: 8px 12px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.04);
+}

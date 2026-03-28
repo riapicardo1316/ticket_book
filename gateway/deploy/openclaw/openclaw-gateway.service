@@ -1,0 +1,20 @@
+[Unit]
+Description=OpenClaw Gateway for SafeSurf
+After=network.target
+
+[Service]
+Type=simple
+User=ec2-user
+WorkingDirectory=/home/ec2-user/.openclaw/workspace
+ExecStart=/usr/bin/openclaw gateway run --bind loopback --port 18789
+Restart=always
+RestartSec=5
+# Only signal the main Node.js process — don't SIGKILL docker child processes.
+# Containers have --rm and self-cleanup when they finish.
+KillMode=process
+# Give the SIGTERM handler time to drain IPC and persist session state.
+TimeoutStopSec=120
+EnvironmentFile=/home/ec2-user/nanoclaw/gateway/.env
+
+[Install]
+WantedBy=multi-user.target

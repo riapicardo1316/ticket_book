@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment Complete</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f7fa; min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+        .card { background: #fff; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.08); padding: 48px; text-align: center; max-width: 440px; }
+        .icon { font-size: 48px; margin-bottom: 16px; }
+        h1 { font-size: 22px; color: #1a1a2e; margin-bottom: 12px; }
+        p { color: #666; font-size: 15px; line-height: 1.6; margin-bottom: 8px; }
+        .back-btn { display: inline-block; margin-top: 24px; padding: 12px 32px; background: #4361ee; color: #fff; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer; }
+        .back-btn:hover { background: #3a56d4; }
+        .status { margin-top: 16px; padding: 10px 16px; border-radius: 8px; font-size: 14px; background: #fff3cd; color: #856404; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="icon">&#10003;</div>
+        <h1>Payment Received</h1>
+        <p>Your payment is being verified. Credits will be added to your account once confirmed.</p>
+        <p>You can check your updated balance on the dashboard.</p>
+        <div id="statusBox" class="status">Verifying payment status...</div>
+        <a href="/dashboard" class="back-btn">Go to Dashboard</a>
+    </div>
+
+    <script>
+        // Try to check order status via query params
+        const params = new URLSearchParams(window.location.search);
+        const orderId = params.get("order_id");
+        const box = document.getElementById("statusBox");
+
+        if (orderId) {
+            box.textContent = `Order ${orderId} — verification in progress. Your credits will update shortly.`;
+        } else {
+            box.textContent = "Payment processed. Check your dashboard for updated credits.";
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,133 @@
+.footer {
+  background: var(--color-charcoal);
+  padding: 60px 40px 0;
+  position: relative;
+  overflow: hidden;
+}
+
+.footer__texture {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, var(--color-cream) 1px, transparent 1px);
+  background-size: 6px 6px;
+  opacity: 0.04;
+  pointer-events: none;
+}
+
+.footer__top {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 60px;
+  padding-bottom: 40px;
+  position: relative;
+  z-index: 1;
+}
+
+.footer__brand {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.footer__brand-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-cream);
+}
+
+.footer__brand-name {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.footer__brand-tagline {
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--color-cream);
+  opacity: 0.6;
+  max-width: 280px;
+  line-height: 1.5;
+}
+
+.footer__col-heading {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  color: var(--color-teal);
+  margin-bottom: 20px;
+}
+
+.footer__col-links {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.footer__col-link {
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--color-cream);
+  opacity: 0.7;
+  transition: opacity 200ms ease;
+  position: relative;
+  width: fit-content;
+}
+
+.footer__col-link::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 0;
+  height: 1px;
+  background: var(--color-cream);
+  transition: width 200ms ease;
+}
+
+.footer__col-link:hover {
+  opacity: 1;
+}
+
+.footer__col-link:hover::after {
+  width: 100%;
+}
+
+.footer__bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 0;
+  border-top: 1px solid rgba(240, 232, 212, 0.1);
+  position: relative;
+  z-index: 1;
+}
+
+.footer__copyright {
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--color-cream);
+  opacity: 0.5;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+.footer__bottom-icon {
+  color: var(--color-cream);
+  opacity: 0.5;
+}
+
+@media (max-width: 768px) {
+  .footer {
+    padding: 40px 20px 0;
+  }
+  .footer__top {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+}

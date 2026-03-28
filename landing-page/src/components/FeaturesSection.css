@@ -1,0 +1,104 @@
+.features {
+  background: var(--color-navy);
+  padding: 100px 40px 80px;
+  position: relative;
+  overflow: hidden;
+}
+
+.features__texture {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, var(--color-cream) 1px, transparent 1px);
+  background-size: 6px 6px;
+  opacity: 0.04;
+  pointer-events: none;
+}
+
+.features__grid-deco {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 200px;
+  height: 120px;
+  background-image:
+    linear-gradient(rgba(240, 232, 212, 0.08) 0.5px, transparent 0.5px),
+    linear-gradient(90deg, rgba(240, 232, 212, 0.08) 0.5px, transparent 0.5px);
+  background-size: 12px 12px;
+  pointer-events: none;
+}
+
+.features__heading {
+  font-family: var(--font-headline);
+  font-size: clamp(36px, 5vw, 64px);
+  color: var(--color-cream);
+  text-transform: uppercase;
+  letter-spacing: -0.5px;
+  line-height: 1;
+  position: relative;
+  z-index: 1;
+}
+
+.features__subtext {
+  font-family: var(--font-body);
+  font-size: 16px;
+  color: var(--color-cream);
+  opacity: 0.6;
+  margin-top: 16px;
+  max-width: 600px;
+  position: relative;
+  z-index: 1;
+}
+
+.features__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid rgba(240, 232, 212, 0.15);
+  margin-top: 60px;
+  position: relative;
+  z-index: 1;
+}
+
+.features__card {
+  padding: 40px 36px;
+  border: 1px solid rgba(240, 232, 212, 0.15);
+  margin: -1px 0 0 -1px;
+}
+
+.features__card-category {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  color: var(--color-teal);
+}
+
+.features__card-title {
+  font-family: var(--font-headline);
+  font-size: clamp(24px, 3vw, 32px);
+  color: var(--color-cream);
+  text-transform: uppercase;
+  margin-top: 12px;
+  line-height: 1.1;
+}
+
+.features__card-desc {
+  font-family: var(--font-body);
+  font-size: 15px;
+  color: var(--color-cream);
+  opacity: 0.7;
+  line-height: 1.6;
+  margin-top: 16px;
+}
+
+@media (max-width: 768px) {
+  .features {
+    padding: 60px 20px 50px;
+  }
+  .features__grid {
+    grid-template-columns: 1fr;
+  }
+  .features__card {
+    padding: 30px 24px;
+  }
+}

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard — Credits</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f7fa; min-height: 100vh; padding: 40px 20px; }
+        .container { max-width: 500px; margin: 0 auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px; }
+        .header h1 { font-size: 24px; color: #1a1a2e; }
+        .logout { background: none; border: 1px solid #ddd; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 13px; color: #666; }
+        .logout:hover { background: #f5f5f5; }
+        .credit-card { background: linear-gradient(135deg, #4361ee, #3a0ca3); border-radius: 16px; padding: 32px; color: #fff; margin-bottom: 32px; }
+        .credit-card .label { font-size: 14px; opacity: 0.8; }
+        .credit-card .amount { font-size: 48px; font-weight: 700; margin: 8px 0; }
+        .credit-card .name { font-size: 14px; opacity: 0.7; }
+        .buy-card { background: #fff; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.08); padding: 28px; }
+        .buy-card h2 { font-size: 18px; color: #1a1a2e; margin-bottom: 20px; }
+        .amount-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+        .amount-btn { padding: 14px; border: 2px solid #e0e0e0; border-radius: 10px; background: #fff; cursor: pointer; text-align: center; transition: all 0.2s; }
+        .amount-btn:hover { border-color: #4361ee; }
+        .amount-btn.selected { border-color: #4361ee; background: #eef0ff; }
+        .amount-btn .rs { font-size: 18px; font-weight: 700; color: #1a1a2e; }
+        .amount-btn .cr { font-size: 12px; color: #666; margin-top: 2px; }
+        label { display: block; font-size: 13px; font-weight: 600; color: #444; margin-bottom: 6px; margin-top: 16px; }
+        input { width: 100%; padding: 10px 14px; border: 1px solid #ddd; border-radius: 8px; font-size: 15px; }
+        input:focus { outline: none; border-color: #4361ee; }
+        .pay-btn { width: 100%; padding: 14px; background: #4361ee; color: #fff; border: none; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 20px; transition: background 0.2s; }
+        .pay-btn:hover { background: #3a56d4; }
+        .pay-btn:disabled { background: #aaa; cursor: not-allowed; }
+        .msg { margin-top: 16px; padding: 10px 14px; border-radius: 8px; font-size: 14px; display: none; }
+        .msg.ok { display: block; background: #d4edda; color: #155724; }
+        .msg.err { display: block; background: #f8d7da; color: #721c24; }
+        .msg.info { display: block; background: #cce5ff; color: #004085; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Dashboard</h1>
+            <button class="logout" onclick="logout()">Logout</button>
+        </div>
+
+        <div class="credit-card">
+            <div class="label">Your Credits</div>
+            <div class="amount" id="creditDisplay">—</div>
+            <div class="name" id="userName"></div>
+        </div>
+
+        <div class="buy-card">
+            <h2>Buy Credits</h2>
+            <p style="font-size:13px; color:#888; margin-bottom:16px;">100 INR = 100 credits</p>
+
+            <div class="amount-grid" style="grid-template-columns: 1fr;">
+                <div class="amount-btn selected" data-amount="100" onclick="selectAmount(this)">
+                    <div class="rs">100 INR</div>
+                    <div class="cr">100 credits</div>
+                </div>
+            </div>
+
+            <label for="phone">Phone Number</label>
+            <input id="phone" type="tel" placeholder="9876543210" maxlength="10">
+
+            <button class="pay-btn" id="payBtn" onclick="buyCredits()">Pay 100 INR → Get 100 Credits</button>
+            <div id="msg" class="msg"></div>
+        </div>
+    </div>
+
+    <script>
+        const email = localStorage.getItem("user_email");
+        const name = localStorage.getItem("user_name");
+        if (!email) window.location.href = "/";
+
+        document.getElementById("userName").textContent = name || email;
+
+        let selectedAmount = 100;
+
+        function selectAmount(el) {
+            document.querySelectorAll(".amount-btn").forEach(b => b.classList.remove("selected"));
+            el.classList.add("selected");
+            selectedAmount = parseInt(el.dataset.amount);
+            const btn = document.getElementById("payBtn");
+            btn.disabled = false;
+            btn.textContent = `Pay ${selectedAmount} INR → Get ${selectedAmount} Credits`;
+        }
+
+        async function loadUser() {
+            try {
+                const res = await fetch(`/api/user?email=${encodeURIComponent(email)}`);
+                if (res.ok) {
+                    const data = await res.json();
+                    document.getElementById("creditDisplay").textContent = data.credits;
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        async function buyCredits() {
+            const phone = document.getElementById("phone").value.trim();
+            const msg = document.getElementById("msg");
+            const btn = document.getElementById("payBtn");
+
+            if (!phone || phone.length < 10) {
+                msg.className = "msg err";
+                msg.textContent = "Enter a valid 10-digit phone number";
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = "Processing...";
+            msg.className = "msg info";
+            msg.textContent = "Initiating payment with HDFC...";
+
+            try {
+                const res = await fetch("/api/buy-credits", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        email: email,
+                        amount: selectedAmount,
+                        customer_phone: phone,
+                    }),
+                });
+                const data = await res.json();
+
+                if (res.ok) {
+                    msg.className = "msg ok";
+                    msg.textContent = `Order ${data.order_id} created! Redirecting to payment...`;
+                    // Redirect to HDFC payment page
+                    setTimeout(() => {
+                        window.location.href = data.payment_url;
+                    }, 1000);
+                } else {
+                    msg.className = "msg err";
+                    msg.textContent = data.error || data.detail || "Payment initiation failed";
+                    btn.disabled = false;
+                    btn.textContent = `Pay ${selectedAmount} INR → Get ${selectedAmount} Credits`;
+                }
+            } catch (err) {
+                msg.className = "msg err";
+                msg.textContent = "Network error";
+                btn.disabled = false;
+                btn.textContent = `Pay ${selectedAmount} INR → Get ${selectedAmount} Credits`;
+            }
+        }
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = "/";
+        }
+
+        loadUser();
+    </script>
+</body>
+</html>

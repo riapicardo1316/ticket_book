@@ -1,0 +1,252 @@
+Builder SKILL.md — Summary & Flow
+====================================
+
+
+WHAT IS THIS FILE
+------------------
+container/skills/pm-pipeline/builder-SKILL.md is the instruction manual for
+the builder agent (Claude Code running in a sandbox container). It tells
+the builder HOW to translate any technical-spec.md into a working
+Next.js + Tailwind dashboard.
+
+It does NOT contain design decisions. It does NOT contain project-specific
+specs. It is a static, reusable set of instructions that works with ANY
+technical-spec.md produced by the pm-pipeline.
+
+  Think of it as:
+    technical-spec.md  = recipe (what to cook)
+    builder-SKILL.md   = chef's training manual (how to cook anything)
+
+
+HOW IT GETS TRIGGERED
+----------------------
+Step 10 (Build & Preview) in pm-pipeline SKILL.md is the bridge.
+After Step 9 compiles technical-spec.md, the agent asks the user
+"Want me to build it?" (BUILD / SKIP). On BUILD, the agent calls:
+  1. create_project() → spins up the builder container
+  2. build_project(spec content) → triggers Claude Code with the spec
+  3. preview_project() → takes screenshot, sends to user on WhatsApp
+  4. Iterative feedback loop until user says "done"
+
+
+WHAT THE BUILDER RECEIVES
+---------------------------
+Two inputs, served differently:
+
+  1. builder-SKILL.md → loaded automatically from skills folder on startup
+     (the builder agent always has this — it's baked into the container)
+
+  2. technical-spec.md → passed as prompt content via build_project() call
+     (different every time — triggered by Step 10 in pm-pipeline)
+
+
+THE 7-PHASE PIPELINE
+---------------------
+
+  ┌─────────────────────────────────────────────────────────────┐
+  │                                                             │
+  │  Phase 1: PLAN                                              │
+  │  Read technical-spec.md. Map every section to file paths.   │
+  │  Produce a build checklist. No code yet.                    │
+  │  Gate: every spec section accounted for                     │
+  │                                                             │
+  ├─────────────────────────────────────────────────────────────┤
+  │                                                             │
+  │  Phase 2: CONFIG                                            │
+  │  Design System → tailwind.config.ts (colors, fonts,        │
+  │  spacing, shadows, radii, animations)                      │
+  │  Design System → globals.css (font imports, CSS vars,      │
+  │  dot grid texture)                                         │
+  │  Data Layer → src/types/*.ts (TypeScript interfaces)       │
+  │  Gate: npm run build passes                                │
+  │                                                             │
+  ├─────────────────────────────────────────────────────────────┤
+  │                                                             │
+  │  Phase 3: LAYOUT                                            │
+  │  Dashboard Layout → layout.tsx (sidebar + header + content) │
+  │  Dashboard Layout → Sidebar.tsx (glassmorphism, nav items)  │
+  │  Dashboard Layout → Header.tsx (filters, refresh)           │
+  │  Routing table → page.tsx files (empty grids)               │
+  │  Gate: npm run build passes                                │
+  │                                                             │
+  ├─────────────────────────────────────────────────────────────┤
+  │                                                             │
+  │  Phase 4: COMPONENTS                                        │
+  │  Component Design → one src/components/{Name}.tsx per       │
+  │  component. Exact visual specs from design system tokens.   │
+  │  All 3 states: loading (skeleton shimmer), empty, error.    │
+  │  Hardcoded placeholder props — no data wiring yet.          │
+  │  Gate: npm run build passes                                │
+  │                                                             │
+  ├─────────────────────────────────────────────────────────────┤
+  │                                                             │
+  │  Phase 5: PAGES & DATA                                      │
+  │  Data Layer seed data → src/data/*.ts (mock data files)     │
+  │  Wire mock data into page components via props.             │
+  │  Assemble page grids matching layout rows/spans.            │
+  │  Static login page if auth needed.                          │
+  │  Gate: npm run build passes                                │
+  │                                                             │
+  ├─────────────────────────────────────────────────────────────┤
+  │                                                             │
+  │  Phase 6: POLISH                                            │
+  │  Premium Effects → number count-up, card entrance stagger,  │
+  │  hover micro-interactions, dark mode toggle, responsive     │
+  │  breakpoints (4→2→1 col), skeleton shimmer, status glow,    │
+  │  gradient accents, dot grid background.                     │
+  │  Gate: npm run build passes                                │
+  │                                                             │
+  ├─────────────────────────────────────────────────────────────┤
+  │                                                             │
+  │  Phase 7: REVIEW & VERIFY                                   │
+  │  Spawn reviewer subagent. Compare built code against spec.  │
+  │  Check: colors, components, layout, premium effects, data,  │
+  │  responsive, build. Categorize issues as Critical/Important │
+  │  /Suggestion. Fix critical + important. Final build.        │
+  │  Take screenshot.                                           │
+  │  Gate: all issues fixed, build passes, screenshot taken     │
+  │                                                             │
+  └─────────────────────────────────────────────────────────────┘
+
+
+WHAT EACH SPEC SECTION MAPS TO
+--------------------------------
+
+  technical-spec.md section        →  Builder phase  →  Files created
+  ─────────────────────────────────────────────────────────────────────
+  PRD (metrics, views)             →  Phase 1 (plan)  →  (checklist only)
+  Design System: Colors, Typography →  Phase 2 (config) →  tailwind.config.ts
+  Design System: Premium Effects    →  Phase 6 (polish) →  updates across files
+  Design System: Responsive         →  Phase 6 (polish) →  updates across files
+  Dashboard Layout: Shell           →  Phase 3 (layout) →  layout.tsx, Sidebar, Header
+  Dashboard Layout: Pages + Grids   →  Phase 3 (layout) →  src/app/{route}/page.tsx
+  Dashboard Layout: Routing         →  Phase 3 (layout) →  app router file structure
+  Component Design: Visual Specs    →  Phase 4 (components) →  src/components/{Name}.tsx
+  Component Design: States          →  Phase 4 (components) →  loading/empty/error in each
+  Component Design: Props           →  Phase 4 (components) →  TypeScript interfaces
+  Data Layer: Response Shapes       →  Phase 2 (config) →  src/types/*.ts
+  Data Layer: Seed Data             →  Phase 5 (data)   →  src/data/*.ts
+  Auth Design                       →  Phase 5 (data)   →  src/app/login/page.tsx
+  Integrations Design               →  (skipped)        →  no real APIs in sandbox
+  Cross-Validation Results          →  Phase 7 (review)  →  reviewer uses as checklist
+
+
+PATTERNS TAKEN FROM SUPERPOWERS REPO
+--------------------------------------
+The builder skill borrows these patterns from obra/superpowers:
+
+  1. Strict phase sequence with hard gates
+     → 7 phases, npm run build must pass after each
+     → From: superpowers' 7-phase pipeline with gates between phases
+
+  2. Verification before completion
+     → Run build, show output, take screenshot. No "should work."
+     → From: superpowers' verification-before-completion skill
+
+  3. Reviewer subagent with severity levels
+     → Critical (must fix) > Important (should fix) > Suggestion (optional)
+     → From: superpowers' requesting-code-review + receiving-code-review skills
+
+  4. Receiving review rules
+     → Verify before fixing, fix one at a time, push back if wrong,
+       no performative agreement ("You're absolutely right!")
+     → From: superpowers' receiving-code-review skill
+
+  5. 3-strike rule
+     → Same error 3 times → stop and rethink the approach
+     → From: superpowers' systematic-debugging skill
+
+  6. Single-variable changes
+     → When fixing errors, change one thing at a time
+     → From: superpowers' systematic-debugging skill
+
+  7. Anti-pattern tables with reasons
+     → 11 things the builder must NOT do, each with explanation
+     → From: superpowers' pattern of explicit anti-pattern sections
+
+  8. Rationalizations table
+     → 10 excuses the agent might make and why each is wrong
+     → From: superpowers' brainstorming + TDD skills
+
+  9. Red Flags — STOP
+     → 13 violation triggers that force the agent to halt
+     → From: superpowers' pattern across multiple skills
+
+  10. YAGNI enforcement
+      → Don't add features not in the spec
+      → From: superpowers' core principle
+
+
+WHAT THE BUILDER DOES NOT DO
+------------------------------
+These are explicitly excluded:
+
+  - No database connections (mock data only)
+  - No real API routes (import from src/data/)
+  - No new npm packages (template only)
+  - No real auth (static login if needed)
+  - No real integrations (everything mocked)
+  - No design decisions (spec is source of truth)
+  - No feature additions (YAGNI)
+  - No CSS modules or styled-components (Tailwind only)
+
+
+SPEC-TO-CODE TRANSLATION TABLES
+----------------------------------
+The skill includes explicit mapping tables so the builder doesn't guess:
+
+  Design System property → tailwind.config.ts path
+    Color Palette → Accent Primary  →  theme.extend.colors.accent.primary
+    Typography → Font family (mono) →  theme.extend.fontFamily.mono
+    Elevation → Card shadow         →  theme.extend.boxShadow.card
+
+  Component visual spec → Tailwind class
+    border-radius: 12px  →  rounded-xl
+    padding: 20px        →  p-5
+    font-size: 14px      →  text-sm
+    gap: 16px            →  gap-4
+
+  Dashboard layout → CSS Grid
+    Columns: repeat(4, 1fr)  →  grid grid-cols-4
+    Span: 2                  →  col-span-2
+    Responsive tablet 2-col  →  md:grid-cols-2
+
+
+REVIEWER SUBAGENT CHECKLIST (PHASE 7)
+---------------------------------------
+The reviewer checks 7 categories:
+
+  1. Design System Compliance
+     Colors, fonts, shadows, border-radius, animations in config
+
+  2. Component Compliance
+     File exists, visual spec matches, all 3 states, variants, props
+
+  3. Layout Compliance
+     Grid columns/spans, sidebar/header, routing
+
+  4. Premium Effects
+     Glassmorphism, gradients, count-up, stagger, hover, dark mode, texture
+
+  5. Data
+     Mock data shapes match API response format, seed data from spec
+
+  6. Responsive
+     Desktop (4-col), tablet (2-col), mobile (1-col)
+
+  7. Build
+     npm run build passes, no TypeScript errors
+
+
+COMPLETION EVIDENCE
+--------------------
+The builder reports completion with:
+
+  - npm run build output (zero errors)
+  - Number of pages, components, data files created
+  - List of premium effects implemented
+  - Responsive breakpoint confirmation
+  - Review issues fixed count
+  - Screenshot of the running dashboard
+
+No "should work." No "looks good." Evidence only.

@@ -1,0 +1,323 @@
+.left-panel {
+  width: 50%;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Decorative halftone strip on far left — crosshatch pattern */
+.left-panel__halftone-strip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 105px;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+  background-color: #1e2240;
+  background-image:
+    radial-gradient(circle, rgba(240, 232, 212, 0.45) 1px, transparent 1px),
+    linear-gradient(45deg, rgba(240, 232, 212, 0.06) 1px, transparent 1px),
+    linear-gradient(-45deg, rgba(240, 232, 212, 0.06) 1px, transparent 1px);
+  background-size: 5px 5px, 8px 8px, 8px 8px;
+  opacity: 0.55;
+}
+
+/* Brand title zone */
+.left-panel__brand {
+  flex: 0 0 25%;
+  background: var(--color-navy);
+  display: flex;
+  align-items: center;
+  padding-left: 140px;
+  padding-right: 40px;
+  position: relative;
+  overflow: hidden;
+  animation: wipeFromLeft 800ms ease-out 200ms both;
+}
+
+@keyframes wipeFromLeft {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.left-panel__brand-texture {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, var(--color-cream) 1px, transparent 1px);
+  background-size: 6px 6px;
+  opacity: 0.06;
+  pointer-events: none;
+}
+
+.left-panel__brand-title {
+  font-family: var(--font-display);
+  font-size: clamp(80px, 10vw, 140px);
+  font-weight: 900;
+  color: var(--color-cream);
+  text-transform: uppercase;
+  letter-spacing: -2px;
+  line-height: 1;
+  position: relative;
+  z-index: 3;
+  animation: fadeScale 700ms ease-out 500ms both;
+}
+
+@keyframes fadeScale {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Decorative texture blocks in brand zone */
+.left-panel__deco-block {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  background-color: rgba(240, 232, 212, 0.12);
+  background-image:
+    radial-gradient(circle, rgba(240, 232, 212, 0.3) 1px, transparent 1px);
+  background-size: 4px 4px;
+}
+
+.left-panel__deco-block--bl {
+  bottom: 0;
+  left: 110px;
+  width: 120px;
+  height: 40px;
+}
+
+.left-panel__deco-block--br {
+  bottom: 0;
+  left: 240px;
+  width: 80px;
+  height: 40px;
+}
+
+/* Content zone (cream) */
+.left-panel__content {
+  flex: 0 0 38%;
+  background: var(--color-cream);
+  margin-left: 105px;
+  padding: 30px 60px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  animation: wipeFromLeft 600ms ease-out 700ms both;
+}
+
+.left-panel__headline {
+  font-family: var(--font-headline);
+  font-size: clamp(28px, 3.2vw, 48px);
+  font-weight: 800;
+  color: var(--color-navy);
+  text-transform: uppercase;
+  letter-spacing: -0.5px;
+  line-height: 1.1;
+  animation: fadeSlideUp 600ms ease-out 900ms both;
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.left-panel__subtext {
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--color-text-dark);
+  text-transform: uppercase;
+  letter-spacing: 2.5px;
+  margin-top: 20px;
+  animation: fadeIn 400ms ease-out 1100ms both;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.left-panel__cta {
+  display: inline-block;
+  align-self: flex-start;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 3px;
+  color: var(--color-navy);
+  border: 2px solid var(--color-navy);
+  border-radius: 0;
+  padding: 12px 28px;
+  margin-top: 24px;
+  transition: all 200ms ease;
+  animation: fadeSlideUpSmall 400ms ease-out 1300ms both;
+}
+
+@keyframes fadeSlideUpSmall {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.left-panel__cta:hover {
+  background: var(--color-navy);
+  color: var(--color-cream);
+  transform: scale(1.02);
+}
+
+/* Feature cards zone */
+.left-panel__features {
+  flex: 1;
+  min-height: 0;
+  background: var(--color-navy);
+  display: flex;
+  gap: 2px;
+  padding: 0;
+  position: relative;
+  z-index: 3;
+}
+
+.feature-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  animation: fadeIn 500ms ease-out both;
+}
+
+.feature-card__top {
+  background: var(--color-navy);
+  padding: 12px 16px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.feature-card__icon {
+  color: var(--color-cream);
+  width: 32px;
+  height: 32px;
+}
+
+.feature-card__title {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  line-height: 1.2;
+  color: var(--color-cream);
+}
+
+.feature-card__bottom {
+  background: var(--color-cream);
+  padding: 10px 14px;
+}
+
+.feature-card__desc {
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-navy);
+  line-height: 1.4;
+  letter-spacing: 0.3px;
+}
+
+.feature-card:hover {
+  transform: translateY(-3px);
+  transition: transform 200ms ease;
+}
+
+/* Responsive */
+@media (max-width: 1199px) {
+  .left-panel {
+    width: 55%;
+  }
+  .left-panel__brand {
+    padding-left: 120px;
+  }
+}
+
+@media (max-width: 991px) {
+  .left-panel {
+    width: 100%;
+    flex: 0 0 auto;
+  }
+  .left-panel__brand {
+    flex: 0 0 auto;
+    padding: 30px 40px 30px 120px;
+  }
+  .left-panel__brand-title {
+    font-size: 60px;
+  }
+  .left-panel__content {
+    flex: 0 0 auto;
+    padding: 30px 40px;
+  }
+  .left-panel__features {
+    flex: 0 0 auto;
+  }
+}
+
+@media (max-width: 768px) {
+  .left-panel__halftone-strip {
+    display: none;
+  }
+  .left-panel__brand {
+    padding: 24px 20px;
+  }
+  .left-panel__brand-title {
+    font-size: 48px;
+  }
+  .left-panel__content {
+    margin-left: 0;
+    padding: 24px 20px;
+  }
+  .left-panel__features {
+    flex-direction: column;
+  }
+  .left-panel__deco-block {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .left-panel__brand-title {
+    font-size: 36px;
+  }
+  .left-panel__headline {
+    font-size: 24px;
+  }
+  .left-panel__subtext {
+    font-size: 12px;
+    letter-spacing: 1.5px;
+  }
+  .left-panel__cta {
+    font-size: 12px;
+    padding: 10px 20px;
+    letter-spacing: 2px;
+  }
+}

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register / Login</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f7fa; min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+        .card { background: #fff; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.08); padding: 40px; width: 400px; }
+        h1 { font-size: 24px; color: #1a1a2e; margin-bottom: 8px; }
+        p.sub { color: #666; margin-bottom: 28px; font-size: 14px; }
+        label { display: block; font-size: 13px; font-weight: 600; color: #444; margin-bottom: 6px; margin-top: 16px; }
+        input { width: 100%; padding: 10px 14px; border: 1px solid #ddd; border-radius: 8px; font-size: 15px; transition: border 0.2s; }
+        input:focus { outline: none; border-color: #4361ee; }
+        button { width: 100%; padding: 12px; background: #4361ee; color: #fff; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 24px; transition: background 0.2s; }
+        button:hover { background: #3a56d4; }
+        .msg { margin-top: 16px; padding: 10px 14px; border-radius: 8px; font-size: 14px; display: none; }
+        .msg.ok { display: block; background: #d4edda; color: #155724; }
+        .msg.err { display: block; background: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>Welcome</h1>
+        <p class="sub">Enter your name and email to get started</p>
+        <form id="regForm">
+            <label for="name">Name</label>
+            <input id="name" type="text" placeholder="John Doe" required>
+            <label for="email">Email</label>
+            <input id="email" type="email" placeholder="john@example.com" required>
+            <button type="submit">Continue</button>
+        </form>
+        <div id="msg" class="msg"></div>
+    </div>
+
+    <script>
+        // If already logged in, go to dashboard
+        if (localStorage.getItem("user_email")) {
+            window.location.href = "/dashboard";
+        }
+
+        document.getElementById("regForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const name = document.getElementById("name").value.trim();
+            const email = document.getElementById("email").value.trim();
+            const msg = document.getElementById("msg");
+
+            try {
+                const res = await fetch("/api/register", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ name, email }),
+                });
+                const data = await res.json();
+
+                if (res.ok) {
+                    localStorage.setItem("user_email", data.email);
+                    localStorage.setItem("user_name", data.name);
+                    msg.className = "msg ok";
+                    msg.textContent = data.message;
+                    setTimeout(() => window.location.href = "/dashboard", 800);
+                } else {
+                    msg.className = "msg err";
+                    msg.textContent = data.error || "Something went wrong";
+                }
+            } catch (err) {
+                msg.className = "msg err";
+                msg.textContent = "Network error";
+            }
+        });
+    </script>
+</body>
+</html>

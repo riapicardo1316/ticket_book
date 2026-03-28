@@ -1,0 +1,24 @@
+.tg-quick-replies {
+  display: flex;
+  gap: 8px;
+  padding: 8px 16px;
+  flex-wrap: wrap;
+  animation: messageIn 200ms ease-out forwards;
+}
+
+.tg-quick-replies__btn {
+  padding: 6px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.tg-quick-replies__btn:hover {
+  background: var(--accent);
+  color: #fff;
+}

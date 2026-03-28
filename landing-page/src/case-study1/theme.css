@@ -1,0 +1,34 @@
+:root {
+  /* Backgrounds */
+  --bg-window: #17212b;
+  --bg-sidebar: #0e1621;
+  --bg-chat: #0e1621;
+  --bg-input: #17212b;
+  --bg-bot-bubble: #182533;
+  --bg-user-bubble: #2b5278;
+  --bg-hover: #1e2c3a;
+
+  /* Text */
+  --text-primary: #f5f5f5;
+  --text-secondary: #6c7883;
+  --text-accent: #6ab2f2;
+  --text-green: #4fae4e;
+  --text-red: #e06c75;
+
+  /* Borders */
+  --border-subtle: #1e2c3a;
+  --border-active: #6ab2f2;
+
+  /* Accent */
+  --accent: #6ab2f2;
+  --accent-hover: #7ec0f7;
+
+  /* Typography */
+  --font-chat: 14px;
+  --font-chat-lh: 1.5;
+  --font-sidebar-name: 14px;
+  --font-sidebar-preview: 13px;
+  --font-timestamp: 11px;
+  --font-header: 15px;
+  --font-meta: 12px;
+}

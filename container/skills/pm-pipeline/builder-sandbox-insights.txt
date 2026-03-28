@@ -1,0 +1,183 @@
+Builder Sandbox Insights (from feat/builder-sandbox branch)
+============================================================
+
+PURPOSE
+-------
+The builder sandbox is a second Docker container that runs Claude Code to
+actually BUILD the dashboard from specs. The pm-pipeline agent produces
+markdown spec files; the builder agent consumes them and writes real
+Next.js + Tailwind code.
+
+The spec format is MARKDOWN (not JSON). This was chosen because the builder
+agent is Claude Code, which reads natural language and markdown structure
+more effectively than deeply nested JSON. state.json is the only JSON file
+— it's a machine-readable progress tracker, not consumed by the builder.
+
+
+ARCHITECTURE: TWO CONTAINERS
+-----------------------------
+1. Agent Container (nanoclaw-agent)
+   - Runs the pm-pipeline skill
+   - Produces markdown spec files in /workspace/group/designs/{slug}/
+   - Output files: clarification.md, prd.md, design-system.md,
+     dashboard-layout.md, component-design.md, data-layer.md,
+     auth-design.md, integrations-design.md, technical-spec.md
+   - Plus state.json (JSON) for pipeline progress tracking
+   - Has 4 MCP tools to control the builder sandbox
+
+2. Builder Container (basethesis-builder:latest)
+   - Runs Claude Code with --dangerously-skip-permissions
+   - Pre-loaded with Next.js 14 + Tailwind template
+   - Writes actual application code
+   - Serves dev server on port 3000 (mapped to host 3001-3020)
+   - Receives the technical-spec.md content via build_project prompt
+
+
+MCP TOOLS AVAILABLE TO THE AGENT
+----------------------------------
+The agent container has these 4 IPC-based MCP tools to control the sandbox:
+
+  create_project(project_name, description)
+    → Spins up a builder Docker container
+    → Copies Next.js + Tailwind template into projects/{name}/
+    → Copies CLAUDE.md (stack constraints) into the project
+    → Runs npm install
+    → Allocates a host port (range 3001-3020)
+    → Returns { projectName, hostPort, status: 'ready' }
+
+  build_project(project_name, prompt)
+    → Runs: claude -p "<prompt>" --session-id builder-{name} --max-turns 25
+    → Claude Code modifies project files based on the prompt
+    → The prompt includes the technical-spec.md content (markdown)
+    → Returns { success, summary, filesChanged, costUsd, durationMs }
+    → Auto-retries once on build_fail errors
+
+  preview_project(project_name)
+    → Starts dev server (npm run dev) if not already running
+    → Takes screenshot via Puppeteer (localhost:{port})
+    → Returns { screenshotPath }
+    → Screenshot can be sent to user via WhatsApp
+
+  stop_project(project_name)
+    → Stops the Docker container, frees the port
+    → Project files are preserved on disk
+    → Can be restarted with create_project
+
+
+IPC FLOW (HOW IT WORKS MECHANICALLY)
+--------------------------------------
+Agent container cannot access Docker socket directly. Instead:
+
+  Agent calls MCP tool (e.g. create_project)
+    → ipc-mcp-stdio.ts writes JSON file to /workspace/ipc/tasks/
+    → Host ipc.ts polls and picks up the file
+    → Host calls SandboxManager method (createProject, buildProject, etc.)
+    → SandboxManager interacts with Docker via dockerode
+    → Result written back as /workspace/ipc/tasks/response-{requestId}.json
+    → Agent polls for response file (waitForSandboxResult, max 120s)
+
+
+BUILDER CONTAINER CONSTRAINTS (container/builder/CLAUDE.md)
+-------------------------------------------------------------
+- Next.js 14+ with App Router (src/app/ directory)
+- TypeScript strict mode
+- Tailwind CSS exclusively (no CSS modules, styled-components, SCSS)
+- NO database — use in-memory data, hardcoded arrays, or JSON files in src/data/
+- NO new npm packages beyond what's in template package.json
+- Must run npm run build and verify success before reporting completion
+- File structure enforced:
+    src/app/          → pages and layouts
+    src/components/   → components
+    src/lib/          → utilities
+    src/types/        → types
+    src/data/         → static/hardcoded data
+
+
+RESOURCE LIMITS
+----------------
+- 2GB RAM per sandbox container
+- 2 CPU cores per sandbox
+- 256 PID limit
+- Port range: 3001-3020 (max 20 concurrent projects)
+- Idle timeout: 30 minutes (auto-stops container)
+- Build timeout: 10 minutes
+- Dev server ready timeout: 60 seconds
+
+
+SESSION PERSISTENCE
+--------------------
+- Claude Code uses --session-id builder-{name} so it remembers context
+  across multiple build_project calls
+- Project files persist on disk at projects/{name}/ even after container stops
+- Restarting with create_project reuses existing workspace (no re-template)
+
+
+STATE RECOVERY
+---------------
+- On NanoClaw restart, SandboxManager reads projects/*/.sandbox-state.json
+- All recovered projects are marked as 'stopped'
+- They can be restarted with create_project
+
+
+SCREENSHOT / PREVIEW
+---------------------
+- Uses puppeteer-core with system Chrome (not bundled Chromium)
+- Default viewport: 1280x800
+- Waits for networkidle0 + 2 seconds for animations
+- Saves to projects/{name}/preview.png
+- Agent can send screenshot to user via send_message with file_type "photo"
+
+
+BUILDER TEMPLATE (container/builder/template/)
+------------------------------------------------
+Pre-installed packages in the template:
+- next, react, react-dom
+- typescript, @types/react, @types/node
+- tailwindcss, postcss, autoprefixer
+- eslint, eslint-config-next
+- clsx (for conditional classNames)
+
+
+THE BRIDGE: PM-PIPELINE → BUILDER (RESOLVED)
+-----------------------------------------------
+The gap between pm-pipeline and builder has been bridged via two additions:
+
+1. Step 10 (Build & Preview) added to pm-pipeline SKILL.md
+   After Step 9 compiles technical-spec.md, the agent:
+   a. Asks the user: "Want me to build it?" (BUILD / SKIP checkpoint)
+   b. On BUILD: calls create_project() to spin up the sandbox container
+   c. Reads technical-spec.md content and passes it to build_project()
+   d. Calls preview_project() to get a screenshot
+   e. Sends screenshot to user on WhatsApp
+   f. Enters iterative feedback loop (user says "change X" → rebuild → new screenshot)
+   g. On SKIP: just delivers the spec, no build
+
+2. Builder skill file (builder-SKILL.md) created
+   Static instructions for Claude Code in the builder container.
+   Tells it HOW to translate any technical-spec.md into Next.js + Tailwind code.
+   7-phase pipeline: Plan → Config → Layout → Components → Pages & Data → Polish → Review.
+   Includes spec-to-code translation tables, anti-patterns, reviewer subagent.
+
+The flow is now:
+  pm-pipeline (Steps 1-9) produces technical-spec.md
+    → Step 10 asks "build it?" → user says BUILD
+    → create_project() spins up builder container
+    → build_project(spec content) triggers Claude Code with builder-SKILL.md
+    → Claude Code builds the dashboard following 7 phases
+    → preview_project() takes screenshot
+    → User sees dashboard preview on WhatsApp
+    → Iterative feedback until user says "done"
+
+
+KEY FILES ON feat/builder-sandbox BRANCH
+------------------------------------------
+src/sandbox-manager.ts        → SandboxManager class (create, build, preview, stop)
+src/screenshot.ts             → Puppeteer screenshot utility
+src/types.ts                  → SandboxState, BuildResult, PreviewResult types
+src/ipc.ts                    → Host-side IPC handlers for sandbox tasks
+src/index.ts                  → SandboxManager initialization + wiring
+container/builder/Dockerfile  → Builder container image
+container/builder/CLAUDE.md   → Stack constraints for Claude Code in builder
+container/builder/entrypoint.sh → Just tail -f /dev/null (waits for exec)
+container/builder/template/   → Next.js + Tailwind starter template
+container/agent-runner/src/ipc-mcp-stdio.ts → MCP tool definitions for sandbox

@@ -1,0 +1,30 @@
+.tg-tabs {
+  display: flex;
+  padding: 0 16px;
+  gap: 4px;
+  overflow-x: auto;
+  background: var(--bg-window);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.tg-tabs__tab {
+  padding: 8px 16px;
+  font-size: 14px;
+  font-family: inherit;
+  color: var(--text-secondary);
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.tg-tabs__tab:hover {
+  color: var(--text-primary);
+}
+
+.tg-tabs__tab--active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}

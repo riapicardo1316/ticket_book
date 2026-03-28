@@ -1,0 +1,357 @@
+PM Pipeline → Builder: Full Flow & The Gap
+=============================================
+
+
+PART 1: THE PM-PIPELINE (Steps 1-10)
+======================================
+
+When a user sends a prompt like "build me a sales dashboard" via WhatsApp,
+here's the full pipeline:
+
+  1. User sends "build me a sales dashboard" via WhatsApp
+  2. NanoClaw routes it to the agent container
+  3. Claude (the agent) sees the prompt, recognizes it matches the
+     pm-pipeline skill description, and activates it
+  4. The agent follows the skill instructions and runs 9 spec steps sequentially
+  5. Each step produces a markdown file (the agent writes these to disk)
+  6. Step 9 (Compile) reads all previous markdown files, merges them,
+     cross-validates, and writes technical-spec.md
+  7. The agent asks: "Want me to build it?" (BUILD / SKIP checkpoint)
+  8. On BUILD: Step 10 calls create_project() → build_project(spec) →
+     preview_project() → sends screenshot to user on WhatsApp
+  9. User gives feedback ("make sidebar darker") → agent calls build_project()
+     again → new screenshot → repeat until user says "done"
+
+  You end up with 10 files total:
+
+    state.json                ← progress tracker (JSON — machine-readable)
+    clarification.md          ← step 1
+    prd.md                    ← step 2
+    design-system.md          ← step 3
+    dashboard-layout.md       ← step 4
+    component-design.md       ← step 5
+    data-layer.md             ← step 6
+    auth-design.md            ← step 7 (or skipped if no auth needed)
+    integrations-design.md    ← step 8 (or skipped if no external APIs)
+    technical-spec.md         ← step 9 (has EVERYTHING merged into one file)
+
+  So 8-9 design markdown files + technical-spec.md which contains all of
+  them merged. The technical-spec.md is the FINAL output — it is fully
+  self-contained. An engineer (or builder agent) needs ONLY this file
+  to build the entire dashboard.
+
+  WHY MARKDOWN INSTEAD OF JSON:
+  - The builder agent is Claude Code — it reads natural language better
+    than nested JSON structures
+  - Markdown sections map directly to build phases (easier to follow)
+  - Spec fields like color palettes, component descriptions, and layout
+    rules are more readable in prose + tables than JSON key-value pairs
+  - state.json stays JSON because it's a machine-readable progress tracker
+    used for resume logic, not consumed by the builder
+
+  The 10 steps in detail:
+
+  ┌──────────────────────┬──────────────────────────┬───────────────────────────────────────────┐
+  │        Step          │       Output / Action    │                Checkpoint?                │
+  ├──────────────────────┼──────────────────────────┼───────────────────────────────────────────┤
+  │ 1. Clarify           │ clarification.md         │ Yes — APPROVE/REVISE/CANCEL               │
+  ├──────────────────────┼──────────────────────────┼───────────────────────────────────────────┤
+  │ 2. Dashboard PRD     │ prd.md                   │ Yes — APPROVE/REVISE/CANCEL               │
+  ├──────────────────────┼──────────────────────────┼───────────────────────────────────────────┤
+  │ 3. Design System     │ design-system.md         │ No — auto-proceeds                        │
+  ├──────────────────────┼──────────────────────────┼───────────────────────────────────────────┤
+  │ 4. Dashboard Layout  │ dashboard-layout.md      │ No                                        │
+  ├──────────────────────┼──────────────────────────┼───────────────────────────────────────────┤
+  │ 5. Component Design  │ component-design.md      │ No                                        │
+  ├──────────────────────┼──────────────────────────┼───────────────────────────────────────────┤
+  │ 6. Data Layer        │ data-layer.md            │ No                                        │
+  ├──────────────────────┼──────────────────────────┼───────────────────────────────────────────┤
+  │ 7. Auth Design       │ auth-design.md           │ Conditional (skipped if no auth)          │
+  ├──────────────────────┼──────────────────────────┼───────────────────────────────────────────┤
+  │ 8. Integrations      │ integrations-design.md   │ Conditional (skipped if no external APIs) │
+  ├──────────────────────┼──────────────────────────┼───────────────────────────────────────────┤
+  │ 9. Compile Spec      │ technical-spec.md        │ Yes — BUILD/SKIP                          │
+  ├──────────────────────┼──────────────────────────┼───────────────────────────────────────────┤
+  │ 10. Build & Preview  │ Working dashboard +      │ Iterative — user gives feedback until     │
+  │                      │ screenshot               │ "done" or "stop"                          │
+  └──────────────────────┴──────────────────────────┴───────────────────────────────────────────┘
+
+  NOTE: Three checkpoints total:
+  - Step 1 (Clarify): APPROVE/REVISE/CANCEL
+  - Step 2 (PRD): APPROVE/REVISE/CANCEL
+  - Step 9 (Compile): BUILD/SKIP — user decides whether to build
+  Steps 3-8 run automatically. Step 10 runs only if user says BUILD.
+
+
+WHERE SPEC FILES ARE STORED AND HOW THEY CHAIN
+-------------------------------------------------
+
+All files go to:
+
+  /workspace/group/designs/{project-slug}/
+  ├── state.json                 ← Pipeline progress tracker (JSON)
+  ├── clarification.md           ← Step 1 output
+  ├── prd.md                     ← Step 2 reads clarification.md
+  ├── design-system.md           ← Step 3 reads prd.md
+  ├── dashboard-layout.md        ← Step 4 reads prd.md + design-system.md
+  ├── component-design.md        ← Step 5 reads prd + design-system + layout
+  ├── data-layer.md              ← Step 6 reads prd + layout + component-design
+  ├── auth-design.md             ← Step 7 reads prd (conditional)
+  ├── integrations-design.md     ← Step 8 reads prd + data-layer (conditional)
+  └── technical-spec.md          ← Step 9 reads ALL above files, merges + validates
+
+Each step reads the output of previous steps and builds on it.
+technical-spec.md is the FINAL output — it contains everything merged
+into one self-contained file. An engineer (or builder agent) needs ONLY
+this file to build the entire dashboard.
+
+
+USER APPROVAL FLOW
+-------------------
+
+The user interacts at three checkpoints during the pipeline:
+
+  User: "build me a sales dashboard"
+    │
+    ▼
+  CLARIFY (agent asks 2-3 questions about data needs, audience, etc.)
+    │
+    ▼
+  Agent sends summary → User replies APPROVE / REVISE / CANCEL
+    │                          │              │
+    │  ◄── APPROVE ───────────┘              │
+    │                                         │
+    │  ◄── REVISE: "also add win rate" ──────┘  (agent updates, re-presents)
+    │
+    ▼
+  DASHBOARD PRD (agent writes requirements, metrics, views)
+    │
+    ▼
+  Agent sends summary → User replies APPROVE / REVISE / CANCEL
+    │                          │              │
+    │  ◄── APPROVE ───────────┘              │
+    │                                         │
+    ▼
+  Steps 3-9 run AUTOMATICALLY (no user input needed)
+    │
+    ▼
+  technical-spec.md compiled + cross-validated
+    │
+    ▼
+  Agent asks: "Want me to build it?" → User replies BUILD / SKIP
+    │                                        │
+    │  ◄── BUILD ───────────────────────────┘
+    │                                         │
+    │  ◄── SKIP ─────────────────────────────┘  (just keeps spec, done)
+    │
+    ▼
+  Step 10: BUILD & PREVIEW
+    │
+    │  create_project() → build_project(spec) → preview_project()
+    │
+    ▼
+  Screenshot sent to user on WhatsApp
+    │
+    ▼
+  ITERATIVE FEEDBACK LOOP
+    │
+    │  User: "make sidebar darker" → rebuild → new screenshot
+    │  User: "change the font"     → rebuild → new screenshot
+    │  User: "looks perfect"       → DONE
+    │
+    ▼
+  Dashboard running on port 3001-3020
+  Auto-stops after 30 min idle
+
+
+After the user approves the PRD, they sit back while Steps 3-9 run.
+After compile, they choose whether to build. If yes, the agent spins up
+a sandbox, builds the dashboard, and enters a feedback loop where
+the user can request changes until satisfied.
+
+
+
+PART 2: THE GAP (RESOLVED)
+===========================
+
+The gap between pm-pipeline and builder has been closed. Three problems
+existed and all three have been solved:
+
+  Problem 1: Nobody triggers the build
+  ─────────────────────────────────────
+  SOLVED: Step 10 (Build & Preview) added to pm-pipeline SKILL.md.
+  After Step 9 compiles technical-spec.md, the agent asks "Want me to
+  build it?" and on BUILD, calls create_project() → build_project() →
+  preview_project() automatically.
+
+  Problem 2: Different containers, different filesystems
+  ──────────────────────────────────────────────────────
+  SOLVED: The agent reads technical-spec.md content and passes it as
+  the prompt parameter to build_project(). The spec crosses the container
+  boundary via the IPC prompt — the builder never needs to access the
+  agent's filesystem.
+
+  Problem 3: Builder doesn't know the spec format
+  ────────────────────────────────────────────────
+  SOLVED: builder-SKILL.md is a static skill file loaded by Claude Code
+  in the builder container. It contains:
+    - 7-phase build pipeline (Plan → Config → Layout → Components →
+      Pages & Data → Polish → Review & Verify)
+    - Spec-to-code translation tables (spec property → Tailwind class)
+    - Anti-patterns, red flags, rationalizations
+    - Reviewer subagent checklist for spec compliance
+
+
+PART 3: THE COMPLETE FLOW (AS BUILT)
+======================================
+
+  User: "build me a sales dashboard"
+    │
+    ▼
+  ┌──────────────────────────────────────────────────────────┐
+  │  PM-PIPELINE (agent container) — Steps 1-9               │
+  │                                                          │
+  │  Clarify → PRD → Design System → Layout → Components    │
+  │  → Data Layer → Auth → Integrations → Compile           │
+  │                                                          │
+  │  Output: technical-spec.md (everything in one file)      │
+  │                                                          │
+  │  Agent asks: "Want me to build it?" (BUILD / SKIP)       │
+  └──────────────────────┬───────────────────────────────────┘
+                         │ BUILD
+                         │
+  ┌──────────────────────┼───────────────────────────────────┐
+  │  STEP 10: BUILD & PREVIEW (still in agent container)     │
+  │                                                          │
+  │  1. create_project(slug) → builder container starts      │
+  │  2. build_project(slug, spec content) → builder builds   │
+  │  3. preview_project(slug) → screenshot taken             │
+  │  4. Send screenshot to user on WhatsApp                  │
+  │                                                          │
+  └──────────────────────┬───────────────────────────────────┘
+                         │
+                    spec content
+                    passed in prompt
+                         │
+                         ▼
+  ┌──────────────────────────────────────────────────────────┐
+  │  BUILDER (builder container)                             │
+  │                                                          │
+  │  Loaded: builder-SKILL.md (HOW to build — static)        │
+  │  Received: spec markdown from prompt (WHAT to build)     │
+  │                                                          │
+  │  Phase 1: Plan (read spec, map to files)                 │
+  │  Phase 2: Config (tailwind.config, globals.css, types)   │
+  │  Phase 3: Layout (sidebar, header, page shells)          │
+  │  Phase 4: Components (one .tsx per component, 3 states)  │
+  │  Phase 5: Pages & Data (mock data, wire into grids)      │
+  │  Phase 6: Polish (animations, dark mode, responsive)     │
+  │  Phase 7: Review & Verify (subagent audit, final build)  │
+  │                                                          │
+  │  npm run build gate after every phase                    │
+  │                                                          │
+  │  Output: Working Next.js + Tailwind dashboard            │
+  └──────────────────────┬───────────────────────────────────┘
+                         │
+                    screenshot
+                         │
+                         ▼
+  ┌──────────────────────────────────────────────────────────┐
+  │  ITERATIVE FEEDBACK LOOP                                 │
+  │                                                          │
+  │  User sees screenshot on WhatsApp                        │
+  │                                                          │
+  │  "make sidebar darker" → build_project(change) → new    │
+  │                          screenshot → send to user       │
+  │                                                          │
+  │  "looks perfect" → DONE. Dashboard on port 3001-3020.    │
+  │                    Auto-stops after 30 min idle.          │
+  └──────────────────────────────────────────────────────────┘
+
+
+WHY MARKDOWN FOR SPECS
+-----------------------
+
+The spec files are written in markdown instead of JSON because:
+
+  1. The builder agent IS Claude Code — it reads natural language and
+     markdown structure better than deeply nested JSON objects.
+
+  2. Markdown sections map directly to build phases. The builder can
+     read "## Color Palette" and immediately translate it to tailwind.config.
+
+  3. Complex relationships (like "MetricCard uses accent.primary for the
+     header bar and neutral.100 for the background") are clearer in prose
+     than in JSON paths like component_design.MetricCard.visual_spec.header.color.
+
+  4. Tables in markdown are more scannable than JSON arrays of objects.
+
+  5. state.json stays JSON because it's a machine-readable progress tracker
+     used for pipeline resume logic — not consumed by the builder.
+
+  Analogy:
+    Markdown spec (dynamic, per project) = A recipe written in plain English
+    Builder skill (static, written once)  = A chef's training manual
+    JSON state.json                       = Kitchen inventory tracking sheet
+
+  The recipe says: "Use #3B82F6 as the accent color, sidebar layout, 4 metric cards"
+  The training manual says: "When the recipe says accent color, add it to tailwind.config"
+  The inventory sheet says: "Step 3 done, Step 4 in progress" (machine use only)
+
+
+WHY A SKILL FILE AND NOT JUST A BIG PROMPT
+--------------------------------------------
+
+The skill file is NOT generated from the spec. It's a static set of
+instructions written once that works with ANY technical-spec.md:
+
+  Skill file (static, written once)          = A chef's training manual
+  technical-spec.md (dynamic, per project)   = A specific recipe
+
+The training manual says:
+  "When the recipe says 350°F, preheat the oven to 350°F"
+  "When the recipe lists ingredients, prep them in this order"
+  "Always plate before garnishing"
+
+The recipe says:
+  "350°F, chicken breast, rosemary, 25 minutes"
+
+Similarly:
+  The skill says: "When spec says Color Palette accent primary, add it to tailwind.config"
+  The spec says:  "Accent Primary: #3B82F6"
+
+You write the skill once. The spec changes every time.
+
+
+WHAT HAS BEEN CREATED
+-----------------------
+
+  1. ✅ builder-SKILL.md (container/skills/pm-pipeline/builder-SKILL.md)
+     → Static instructions for the builder agent (Claude Code in sandbox)
+     → 7-phase build pipeline with npm run build gate after each phase
+     → Spec-to-code translation tables (spec property → Tailwind class)
+     → Anti-patterns, red flags, rationalizations (from superpowers patterns)
+     → Reviewer subagent checklist for spec compliance
+     → Needs to be moved to container/builder/skills/dashboard-builder/SKILL.md
+       when feat/builder-sandbox is merged
+
+  2. ✅ Step 10 (Build & Preview) added to pm-pipeline SKILL.md
+     → After technical-spec.md is compiled, asks user BUILD/SKIP
+     → On BUILD: calls create_project() → build_project(spec) → preview_project()
+     → Sends screenshot to user on WhatsApp
+     → Iterative feedback loop until user says "done"
+     → Error handling: 2 retries max, then offer alternatives
+     → State tracking in state.json with sandbox info
+
+WHAT STILL NEEDS TO HAPPEN
+----------------------------
+
+  1. Merge feat/builder-sandbox branch into vivek/webapp_design
+     → Brings in SandboxManager, MCP tools, IPC handlers, builder container
+
+  2. Move builder-SKILL.md to container/builder/skills/dashboard-builder/SKILL.md
+     → So the builder container auto-loads it when Claude Code starts
+
+  3. Test the full end-to-end flow
+     → "build me a sales dashboard" → clarify → PRD → design → compile →
+       build checkpoint → create → build → preview → screenshot on WhatsApp
